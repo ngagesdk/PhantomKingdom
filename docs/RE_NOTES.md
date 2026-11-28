@@ -1043,8 +1043,9 @@ FUN_1005826c after a rank up; five rows, left / right page by five.
 - Going offline against the player's will (FUN_100723e0: auction
   timeout, message 255, a lost link) sets game+0x3b8; the mode loop
   (0x1006f3c4) then shows trigger 0x24 once a pop-up can open.
-- The pop-up window's idle state (0x1005ad94 state 1) shows trigger 0x37,
-  the Scrimmage rules, once while online in that room (game+0x3b4).
+- The kingdom screen shows trigger 0x37 (Scrimmage rules) once while online
+  in Scrimmage. The map shows trigger 0x13 (safely online / Owner Board) on
+  entry to Ranked, after the area's own pop-up has closed.
 - FUN_1007b688 (cost of healing everybody) is what enables the Medical
   cell of the Party menu.
 

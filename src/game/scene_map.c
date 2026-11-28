@@ -14,6 +14,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_text.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_battle.h"
 #include "game/pk_data.h"
@@ -2210,6 +2211,7 @@ void pk_map_update(pk_object *o, pk_game *g)
         pk_game_set_curtain(g, PK_CURTAIN_OPEN);
         o->work[0] = 3; /* menu: Search, Attack, Move, Info */
         o->work[1] = 0;
+        o->work[2] = 0; /* Ranked arrival dialogue not yet considered */
         spawn_top_bar(o, g);
         g->field_bg = (int)pk_app_i32(TBL_MAP_BG + (Uint32)g->world.current_area * 4u) + 0x3a;
         pk_game_set_bg(g, 0, g->field_bg);
@@ -2245,6 +2247,14 @@ void pk_map_update(pk_object *o, pk_game *g)
                 pk_event_handle(g, ev);
             }
             break;
+        }
+        if (!o->work[2] && g->arena_online && !SDL_strcasecmp(pk_online_room(), "Ranked") &&
+            g->curtain == PK_CURTAIN_NONE && !pk_help_active()) {
+            Uint16 name[32];
+            o->work[2] = 1;
+            pk_text_from_utf8(pk_online_user(), name, SDL_arraysize(name));
+            pk_help_set_word(name);
+            pk_help(g, 1, 0x13); /* safely online and the All-Time Owner Board */
         }
         if (pk_chat_pending() && g->curtain == PK_CURTAIN_NONE && !pk_help_active()) {
             /* a letter arrived: the map hands it to 0x10028538 too (map

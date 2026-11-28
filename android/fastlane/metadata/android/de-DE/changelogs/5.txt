@@ -1,2 +1,3 @@
 - Die Option, nach einem Sieg zur nächsten Etage weiterzuziehen, wurde wiederhergestellt.
 - Das Aussehen des Königreichs wird nach Verbesserungen nun auch für andere Spieler aktualisiert.
+- Der Ranked-Begrüßungsdialog erscheint nun beim Beitritt auf der Karte.
