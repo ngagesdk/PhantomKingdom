@@ -26,6 +26,7 @@
 #include "game/pk_world.h"
 #include "game/ui_dialog.h"
 #include "gfx/pk_font.h"
+#include "platform/pk_play_games.h"
 #include <SDL3/SDL.h>
 
 #define COL_GOLD 0xFFDC00u
@@ -472,6 +473,7 @@ void pk_combine_update(pk_object *o, pk_game *g)
         g->field_bg = 10;
         pk_game_set_bg(g, 0, 10);
         g->bg_visible = 1;
+        pk_play_games_lab_action(PK_PLAY_GAMES_LAB_COMBINE);
         for (i = 0; i < 4; i++) {
             s_comb.slot[i] = 0xff;
         }
@@ -633,6 +635,7 @@ void pk_vault_update(pk_object *o, pk_game *g)
         g->field_bg = 0x47;
         pk_game_set_bg(g, 0, 0x47);
         g->bg_visible = 1;
+        pk_play_games_lab_action(PK_PLAY_GAMES_LAB_VAULT);
         spawn_top_bar(o, g);
         for (i = 0; i < 9; i++) {
             pk_object_spawn(g, pk_vault_update, 0, 0x10, 0, i, k_vault_pos[i][0], k_vault_pos[i][1]);
@@ -910,6 +913,7 @@ void pk_rankup_update(pk_object *o, pk_game *g)
         g->field_bg = 10;
         pk_game_set_bg(g, 0, 10);
         g->bg_visible = 1;
+        pk_play_games_lab_action(PK_PLAY_GAMES_LAB_RANK_UP);
         s_rank.unit = s_rank.emblem = s_rank.result = 0xff;
         s_rank.cursor = 0;
         o->work[7] = 0;
@@ -1285,6 +1289,7 @@ void pk_upgrade_update(pk_object *o, pk_game *g)
         g->field_bg = 0xc;
         pk_game_set_bg(g, 0, 0xc);
         g->bg_visible = 1;
+        pk_play_games_lab_action(PK_PLAY_GAMES_LAB_UPGRADE);
         s_upg.level = s_upg.cat = s_upg.cursor = 0;
         o->work[7] = 0;
         o->state = 0xd;

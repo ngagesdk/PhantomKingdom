@@ -668,6 +668,7 @@ static void boss_beaten(pk_game *g)
             PK_DEBUG("area %d unlocked", k);
         }
     }
+    pk_world_check_play_games(g);
 }
 
 /* ------------------------------------------------------------------ */
@@ -2302,6 +2303,20 @@ void pk_mode_result(pk_game *g)
         pk_play_games_treasures(g->world.h_444);
         if (g->world.h_43c > 0 || g->progress > 2) {
             pk_play_games_online_crest();
+        }
+        if (pk_b.won) {
+            int survivors = 0;
+            for (i = 0; i < 6; i++) {
+                if (pk_b.rec[0][i][0] != 0xff && pk_b.rec[0][i][22] == 0) {
+                    survivors++;
+                }
+            }
+            if (survivors == 1) {
+                pk_play_games_achievement(PK_PLAY_GAMES_LAST_ONE_STANDING);
+            }
+            if (pk_b.rival_defense) {
+                pk_play_games_achievement(PK_PLAY_GAMES_HOME_IS_DEFENDED);
+            }
         }
         for (i = 0; i < 4; i++) {
             owned += pk_b.opponent_owned[i];

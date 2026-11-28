@@ -119,17 +119,25 @@ Google Play Games Services by default. To build without it, pass
 Play Games is enabled by `pk.playGames=true` in `gradle.properties`. Play-enabled
 debug builds also need a Play Console Android credential for their debug signing
 certificate.
-Add tester accounts to Play Games Services, publish the nine achievements,
+Add tester accounts to Play Games Services, publish the eighteen achievements,
 two events and two leaderboards before releasing to everyone, and verify
 sign-in and both boards on a Play-installed build signed by Google Play.
+Configure Questing Hero and Arena Veteran as incremental achievements with ten
+steps each.
 
 The eight saved boss treasures and the Online Crest unlock achievements,
 including progress from existing saves. The Online Crest achievement unlocks
-when the save has cleared the game or beaten three area bosses. Completed PvP
-battles in the Ranked room on the preset server
-count victories and opponent units that were Owned, not merely Out. Summoned
-units, PvE, Scrimmage, custom servers and encounters without a battle do not
-count. Sign-in is optional; results played while not signed in are not recorded.
+when the save has cleared the game or beaten three area bosses. The additional
+achievements require using Combine, Vault, Rank Up and Upgrade; visiting all 42
+areas; owning all 49 unit classes; completing ten item-trade quests; winning a
+battle with exactly one surviving player unit; defeating an online rival who
+attacks your kingdom; winning ten ranked PvP battles; defeating all ten area
+bosses; and watching the credits through to the end, respectively. Completed
+PvP battles in the Ranked room on the preset server count victories and
+opponent units that were Owned, not merely Out.
+Summoned units, PvE, Scrimmage, custom servers and encounters without a battle
+do not count. Sign-in is optional; ranked results played while not signed in
+are not recorded.
 The boards use cumulative Play Games event totals; event updates are batched by
 Google and may take time to appear. Opening the leaderboards refreshes the
 server totals and submits them before showing the boards; if a recent result is

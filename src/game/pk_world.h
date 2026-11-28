@@ -70,6 +70,7 @@ void pk_world_serialize(const pk_game *g, Uint8 *out);
 bool pk_world_deserialize(pk_game *g, const Uint8 *in, size_t len);
 
 bool pk_world_save(const pk_game *g);
+void pk_world_check_play_games(const pk_game *g);
 int pk_world_arena_unlocked(void);
 bool pk_world_load(pk_game *g);
 

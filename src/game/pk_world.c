@@ -338,6 +338,29 @@ bool pk_world_deserialize(pk_game *g, const Uint8 *in, size_t len)
     return true;
 }
 
+void pk_world_check_play_games(const pk_game *g)
+{
+    enum
+    {
+        UNIT_CLASSES = 49
+    };
+    bool seen[UNIT_CLASSES] = { false };
+    int i, count = 0;
+    for (i = 0; i < PK_UNITS; i++) {
+        int type = g->world.units[i][0];
+        if (type >= 0 && type < UNIT_CLASSES && !seen[type]) {
+            seen[type] = true;
+            count++;
+        }
+    }
+    if (count == UNIT_CLASSES) {
+        pk_play_games_achievement(PK_PLAY_GAMES_FULL_HOUSE);
+    }
+    if (g->progress >= 10) {
+        pk_play_games_achievement(PK_PLAY_GAMES_CONQUEROR);
+    }
+}
+
 bool pk_world_save(const pk_game *g)
 {
     Uint8 *buf = (Uint8 *)SDL_malloc(PK_SAVE_SIZE);
@@ -350,8 +373,10 @@ bool pk_world_save(const pk_game *g)
     SDL_free(buf);
     if (!ok) {
         PK_WARN("save: could not write save.dat");
+        return false;
     }
-    return ok;
+    pk_world_check_play_games(g);
+    return true;
 }
 
 /* A save.dat copied from the phone (FUN_10075e80): 0x2958 bytes
@@ -463,6 +488,7 @@ bool pk_world_load(pk_game *g)
             }
         }
         pk_play_games_treasures(g->world.h_444);
+        pk_world_check_play_games(g);
         if (g->world.h_43c > 0 || g->progress > 2) {
             pk_play_games_online_crest();
         }

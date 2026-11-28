@@ -35,10 +35,11 @@ own privacy terms apply to it.
 ## Google Play Games Services
 
 In Play Games-enabled builds, Google may authenticate your Play Games profile
-and process your profile, boss treasure achievements, ranked PvP event totals
-and leaderboard scores. Other players may see leaderboard entries. Google
-handles this data under its [privacy policy](https://policies.google.com/privacy)
-and Play Games settings. The app does not require Play Games sign-in to play;
+and process your profile, achievement progress (including boss treasures and
+other in-game milestones), ranked PvP event totals and leaderboard scores.
+Other players may see leaderboard entries. Google handles this data under its
+[privacy policy](https://policies.google.com/privacy) and Play Games settings.
+The app does not require Play Games sign-in to play;
 ranked results are not recorded when you are not signed in. Manage your Play
 Games profile and game data through Google's settings or support.
 
@@ -50,6 +51,8 @@ Games profile and game data through Google's settings or support.
 - Your saves, settings, the N-Gage ID and the Arena account (server, user
   name, password). These are included in Android's device backup, if you
   have it turned on, so your kingdom survives a phone change.
+- Progress toward Master of the Lab and Cartographer, kept in app preferences
+  so it survives game restarts and can be submitted after Play Games sign-in.
 - A log of app events, kept in memory while the app runs. It is only
   shared if you tap "Share log" yourself.
 - If you choose "Export save", a ZIP containing an encrypted save and its

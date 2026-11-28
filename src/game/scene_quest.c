@@ -31,6 +31,7 @@
 #include "game/pk_world.h"
 #include "game/ui_dialog.h"
 #include "gfx/pk_font.h"
+#include "platform/pk_play_games.h"
 #include <SDL3/SDL.h>
 
 static struct
@@ -346,6 +347,7 @@ void pk_quest_update(pk_object *o, pk_game *g)
                 pk_items_sort(g);
                 pk_equip_sort(g, false);
                 quest_clear(g);
+                pk_play_games_quest_completed();
                 PK_DEBUG("quest %d done", s_q.quest);
                 o->state = 9;
             }

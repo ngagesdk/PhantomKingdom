@@ -24,6 +24,7 @@
 #include "game/ui_dialog.h"
 #include "gfx/pk_font.h"
 #include "net/pk_online.h"
+#include "platform/pk_play_games.h"
 #include <SDL3/SDL.h>
 #include <stdarg.h>
 
@@ -861,7 +862,8 @@ bool pk_event_handle(pk_game *g, int ev)
              * attack (10 from the attacker), fought here against the units of
              * its message 9 (0x10028538 state 4) */
     {
-        bool ranked_pvp = e[6] == 2 && pk_arena_attack_msg() &&
+        bool rival_defense = e[6] == 2 && pk_arena_attack_msg() != NULL;
+        bool ranked_pvp = rival_defense &&
                           pk_online_is_ranked_server(g->arena_online, pk_online_host(), pk_online_room());
         g->boss_battle = 0;
         if (e[6] == 2 && pk_arena_attack_msg()) {
@@ -899,6 +901,7 @@ bool pk_event_handle(pk_game *g, int ev)
         } else {
             pk_battle_setup(g, g->world.h_dc, 0xd, 1, 1);
             pk_b.ranked_pvp = ranked_pvp;
+            pk_b.rival_defense = rival_defense;
             pk_game_set_mode(g, PK_MODE_BATTLE);
         }
         return true;
@@ -1510,6 +1513,7 @@ void pk_move_update(pk_object *o, pk_game *g)
         break;
     case 9: /* arrived */
         g->world.current_area = o->work[MV_SEL];
+        pk_play_games_area_visited(g->world.current_area);
         g->world.h_428 = g->map_page;
         g->cursor = 0;
         o->x = area_info(g->world.current_area, 1);
@@ -2208,6 +2212,7 @@ void pk_map_update(pk_object *o, pk_game *g)
         if (g->curtain != PK_CURTAIN_HELD || ++o->counter < 4) {
             break;
         }
+        pk_play_games_area_visited(g->world.current_area);
         pk_game_set_curtain(g, PK_CURTAIN_OPEN);
         o->work[0] = 3; /* menu: Search, Attack, Move, Info */
         o->work[1] = 0;

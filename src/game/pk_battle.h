@@ -49,6 +49,7 @@ typedef struct pk_battle
     int cam[4];                   /* game+0xa4..0xb0: camera mode (cam[1]) and the point to show (cam[2], cam[3]) */
     int event_kind;               /* port: what started the battle (event kind) */
     int ranked_pvp;
+    int rival_defense;
     int opponent_owned[4];
 } pk_battle;
 

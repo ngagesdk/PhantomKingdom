@@ -4,6 +4,7 @@
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
 #include "game/pk_data.h"
+#include "game/pk_world.h"
 
 #include <SDL3/SDL.h>
 
@@ -424,6 +425,7 @@ int pk_unit_add(pk_game *g, int type)
     u[22] = 0;
     w->unit_count++;
     pk_units_level(g);
+    pk_world_check_play_games(g);
     return i;
 }
 
@@ -464,6 +466,7 @@ void pk_unit_set_type(pk_game *g, int index, int type)
     u[18] = 0;
     u[20] = t->b[14];
     u[22] = 0;
+    pk_world_check_play_games(g);
 }
 
 void pk_unit_remove(pk_game *g, int index)

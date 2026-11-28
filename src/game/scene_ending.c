@@ -24,6 +24,7 @@
 #include "game/pk_scenes.h"
 #include "game/pk_world.h"
 #include "gfx/pk_font.h"
+#include "platform/pk_play_games.h"
 #include <SDL3/SDL.h>
 
 static struct
@@ -97,6 +98,9 @@ static void credit_picture(pk_object *o, pk_game *g)
 static void credits_tick(pk_game *g)
 {
     int i;
+    if (s_end.state == 4) {
+        pk_play_games_achievement(PK_PLAY_GAMES_CREDITS_COMPLETE);
+    }
     if (g->key_code == PK_SC_5 || s_end.state == 4) {
         roll_finish(g);
         return;

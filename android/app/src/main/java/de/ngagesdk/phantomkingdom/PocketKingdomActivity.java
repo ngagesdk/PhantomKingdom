@@ -53,6 +53,22 @@ public class PocketKingdomActivity extends SDLActivity {
         PlayGamesBridge.onlineCrest(this);
     }
 
+    public void playGamesAchievement(int id) {
+        PlayGamesBridge.achievement(this, id);
+    }
+
+    public void playGamesAreaVisited(int area) {
+        PlayGamesBridge.areaVisited(this, area);
+    }
+
+    public void playGamesLabAction(int action) {
+        PlayGamesBridge.labAction(this, action);
+    }
+
+    public void playGamesQuestCompleted() {
+        PlayGamesBridge.questCompleted(this);
+    }
+
     public void playGamesRankedResult(int won, int owned) {
         PlayGamesBridge.rankedResult(this, won, owned);
     }
