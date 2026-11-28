@@ -1,1 +1,2 @@
 - Fixed kingdom appearances showing incorrectly to other players.
+- Added nine Google Play Games achievements.

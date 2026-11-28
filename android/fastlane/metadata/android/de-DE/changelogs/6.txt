@@ -1,1 +1,2 @@
 - Falsche Darstellung des Kingdoms bei anderen Spielern korrigiert.
+- Neun Google-Play-Games-Achievements hinzugefügt.
