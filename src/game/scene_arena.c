@@ -130,7 +130,7 @@ static bool send_simple(int type, int b2, int len, int name_at, int tag)
     return pk_online_send(m, len);
 }
 
-void pk_arena_send_online(pk_game *g)
+bool pk_arena_send_online(pk_game *g)
 {
     Uint8 m[24];
     SDL_zeroa(m);
@@ -144,7 +144,10 @@ void pk_arena_send_online(pk_game *g)
     put_name(m + 8, pk_online_user());
     if (!pk_online_send(m, 24)) {
         PK_WARN("arena: could not publish kingdom appearance");
+        return false;
     }
+    PK_DEBUG("arena: published appearance %u/%u/%u/%u", m[3], m[4], m[5], m[6]);
+    return true;
 }
 
 void pk_arena_send_moved(pk_game *g)
@@ -158,8 +161,12 @@ void pk_arena_send_moved(pk_game *g)
  * -1 when it could not be sent */
 int pk_arena_send_search(pk_game *g)
 {
-    int tag = pk_arena_next_tag();
-    if (!g->arena_online || !send_simple(6, g->world.current_area, 20, 4, tag)) {
+    int tag;
+    if (!g->arena_online || !pk_arena_send_online(g)) {
+        return -1;
+    }
+    tag = pk_arena_next_tag();
+    if (!send_simple(6, g->world.current_area, 20, 4, tag)) {
         return -1;
     }
     return tag;

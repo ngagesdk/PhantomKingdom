@@ -17,7 +17,7 @@ void pk_arena_set_account(const char *host, const char *user, const char *passwo
 bool pk_arena_has_account(void);
 void pk_mode_arena(pk_game *g);
 void pk_arena_tick(pk_game *g);
-void pk_arena_send_online(pk_game *g);
+bool pk_arena_send_online(pk_game *g);
 void pk_arena_send_moved(pk_game *g);
 int pk_arena_send_search(pk_game *g); /* the tag, -1 when not sent */
 int pk_arena_next_tag(void);          /* game+0x1aa10 */

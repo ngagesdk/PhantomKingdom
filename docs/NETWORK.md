@@ -56,9 +56,10 @@ online. An area search also lists the other players' kingdoms in the
 area; they appear under Map > Attack and Map > Search > Scout. Their games
 answer scouting and attacks themselves, so a rival must be online. While
 you are online your own defense party (Party > Defense) answers attacks.
-The kingdom's appearance is published at login and again after each
-successful appearance upgrade, so other players see the current castle,
-transporter and mark.
+The kingdom's appearance is published at login, after each successful
+appearance upgrade, and immediately before each area search. This refresh
+ensures other players' search results use the current castle, transporter,
+mark and colour.
 
 ## Testing against a server
 

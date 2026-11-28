@@ -1,0 +1,1 @@
+- Falsche Darstellung des Kingdoms bei anderen Spielern korrigiert.
