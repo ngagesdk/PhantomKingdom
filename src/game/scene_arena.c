@@ -142,7 +142,9 @@ void pk_arena_send_online(pk_game *g)
     m[5] = (Uint8)(g->world.h_4ec & 0xff); /* mark */
     m[6] = (Uint8)(g->world.h_4e4 >> 2);   /* colour / style */
     put_name(m + 8, pk_online_user());
-    pk_online_send(m, 24);
+    if (!pk_online_send(m, 24)) {
+        PK_WARN("arena: could not publish kingdom appearance");
+    }
 }
 
 void pk_arena_send_moved(pk_game *g)

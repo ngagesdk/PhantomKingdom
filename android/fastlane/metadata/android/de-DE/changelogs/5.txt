@@ -1,0 +1,2 @@
+- Die Option, nach einem Sieg zur nächsten Etage weiterzuziehen, wurde wiederhergestellt.
+- Das Aussehen des Königreichs wird nach Verbesserungen nun auch für andere Spieler aktualisiert.

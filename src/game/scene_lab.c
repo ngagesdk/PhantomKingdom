@@ -18,6 +18,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "game/pk_arena_game.h"
 #include "game/pk_data.h"
 #include "game/pk_help.h"
 #include "game/pk_rules.h"
@@ -1263,6 +1264,9 @@ static void upg_buy(pk_game *g)
         g->world.h_4ec = n;
     } else {
         g->world.h_4e4 = (g->world.h_4e4 & 3) | (n << 2);
+    }
+    if (g->arena_online) {
+        pk_arena_send_online(g);
     }
     pk_audio_play_sfx(3);
     PK_DEBUG("upgrade %d -> %d (%d loot)", cat, n, cost);

@@ -1,0 +1,2 @@
+- Restored the option to continue to the next floor after winning a battle.
+- Kingdom appearance updates now sync to other players after upgrades.
