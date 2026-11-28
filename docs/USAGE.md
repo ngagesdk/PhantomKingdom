@@ -80,6 +80,9 @@ tap on the panel below) travels there. A tap elsewhere on the map chooses
 the neighbour in that direction from the kingdom, also one that is out of
 view or on another page.
 
+After winning a spot battle with floors remaining, choose Yes to send the
+same party onward. The next floor begins after the normal mission timer.
+
 With touch input the phone gives a short vibration when the game takes a
 tap, a swipe step or a back gesture (long press, two-finger tap), so you
 know the touch counted; a tap that hits nothing gives none. On Android

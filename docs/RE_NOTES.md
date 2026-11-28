@@ -880,7 +880,13 @@ px, 0x42 at 0xcc) opens over the field. FUN_1000b8e0 writes mestext 1 /
 2 (won / lost) at 0x58,0x76, record 3 with the victory points (+0x95c) at
 100,0x87, record 5 with the loot (+0x960) at 0x32,0x92, record 4 and the
 materials (one line each from 0x9d) or record 6; an undefended kingdom
-shows 0x195. Key 5 closes it. Port: pk_mode_result.
+shows 0x195. After a won spot battle (mode > 1), unfinished spots offer
+Yes / No in 0x1000c174, using mestext records 10, 11, 65, 66, 146 and
+147. Yes schedules another kind 2 spot mission for the same party and
+keeps it busy; No resets the visit count for mode 2, but not mode 3.
+Completing the last floor resets the visit count without a prompt. The
+mission runs through the normal timer and event handler, not directly into
+a battle. Port: pk_mode_result.
 
 ## Search and scout reports (0x10059514, 0x100583bc)
 

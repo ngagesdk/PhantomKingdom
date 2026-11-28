@@ -3,8 +3,13 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "core/pk_app.h"
+#include "core/pk_fs.h"
 #include "core/pk_text.h"
 #include "engine/pk_game.h"
+#include "game/pk_battle.h"
+#include "game/pk_data.h"
+#include "game/pk_help.h"
 #include "game/pk_scenes.h"
 #include "game/pk_world.h"
 #include "game/ui_dialog.h"
@@ -347,6 +352,248 @@ static void test_upgrade_confirmation(void)
     pk_game_shutdown(&g);
 }
 
+static void test_floor_continuation(void)
+{
+    static const char *const files[] = {
+        "6rah.app", "pokekin.mbm", "pokeport.mbm", "mestext.dat", "unit.dat", "itemdata.dat",
+        "mapinfo.dat", "partydata.dat", "unitcol.dat", "name.dat", "bgm01.pcm", "sys01.pcm",
+        "english/mestext.dat", "save.dat"
+    };
+    static pk_game g, saved;
+    Uint8 *app, dummy = 0;
+    const size_t code_size = 0xb1000, header_size = 0x80;
+    char *pref = SDL_GetPrefPath("ngagesdk", "PhantomKingdomTests");
+    char dir[PK_PATH_MAX], path[PK_PATH_MAX];
+    SDL_PathInfo info;
+    int i, scenario;
+    bool ok = pref != NULL;
+    CHECK(ok);
+    if (!ok) {
+        return;
+    }
+    SDL_snprintf(dir, sizeof(dir), "%sfloor-%llu", pref, (unsigned long long)SDL_GetTicksNS());
+    SDL_free(pref);
+    if (SDL_GetPathInfo(dir, &info) || !SDL_CreateDirectory(dir)) {
+        CHECK(false);
+        return;
+    }
+    SDL_snprintf(path, sizeof(path), "%s/english", dir);
+    ok = SDL_CreateDirectory(path);
+    app = (Uint8 *)SDL_calloc(1, header_size + code_size);
+    if (!app) {
+        ok = false;
+    } else {
+        put32(app + 8, 0x101fd3dd);
+        put32(app + 0x10, 0x434f5045);
+        put32(app + 0x18, 0x19024f41);
+        put32(app + 0x30, (Uint32)code_size);
+        put32(app + 0x4c, PK_APP_CODE_BASE);
+        put32(app + 0x64, (Uint32)header_size);
+        put32(app + header_size + 0xac7dc, 3);
+        SDL_snprintf(path, sizeof(path), "%s/6rah.app", dir);
+        ok = SDL_SaveFile(path, app, header_size + code_size) && ok;
+        SDL_free(app);
+    }
+    for (i = 1; i < (int)SDL_arraysize(files) - 1; i++) {
+        SDL_snprintf(path, sizeof(path), "%s/%s", dir, files[i]);
+        ok = SDL_SaveFile(path, &dummy, 1) && ok;
+    }
+    pk_fs_set_pref_dir(dir);
+    ok = pk_fs_init(dir) && ok;
+    ok = pk_app_load() && ok;
+    CHECK(ok);
+    if (ok) {
+        /* Yes, No in modes 2/3, final floor, loss, touch, full queue,
+         * ordinary battle and Back on the choice. */
+        for (scenario = 0; scenario < 9; scenario++) {
+            pk_object *root;
+            int ev, ticks;
+            pk_game_init(&g);
+            pk_game_set_mode(&g, PK_MODE_KINGDOM);
+            g.world.teams[0][0] = 0;
+            g.world.teams[0][9] = 0;
+            g.world.units[0][0] = 0;
+            g.world.units[0][3] = 0;
+            g.world.units[0][7] = 10;
+            g.world.areas[0][30] = scenario == 3 ? 2 : 1;
+            SDL_zero(pk_b);
+            for (i = 0; i < 6; i++) {
+                pk_b.rec[0][i][0] = pk_b.rec[1][i][0] = 0xff;
+            }
+            pk_b.rec[0][0][0] = 0;
+            pk_b.rec[0][0][7] = 7;
+            pk_b.team = 0;
+            pk_b.formation = 0xd;
+            pk_b.area = pk_b.spot = 0;
+            pk_b.mode = scenario == 2 ? 2 : scenario == 7 ? 0 : 3;
+            pk_b.won = scenario != 4;
+            pk_mode_result(&g);
+            CHECK(g.world.areas[0][30] == (scenario == 3 ? 3 : scenario == 4 || scenario == 7 ? 1 : 2));
+            CHECK(g.world.units[0][7] == 7);
+            g.curtain = PK_CURTAIN_NONE;
+            g.timer = 10;
+            g.key_code = PK_SC_5;
+            pk_mode_result(&g);
+            if (scenario != 3 && scenario != 4 && scenario != 7) {
+                CHECK(g.phase == 3);
+                g.key_code = PK_SC_NONE;
+                pk_objects_update(&g);
+                root = pk_ui_root(&g);
+                CHECK(root != NULL);
+                if (root) {
+                    root->state = 2;
+                    if (scenario == 6) {
+                        for (i = 0; i < PK_EVENTS; i++) {
+                                g.world.events[i][1] = 1;
+                                }
+                            }
+                            if (scenario == 8) {
+                                g.key_code = PK_SC_BACK;
+                                pk_objects_update(&g);
+                                CHECK(g.phase == 3);
+                            }
+                            g.cursor = scenario == 1 || scenario == 2 ? 1 : 0;
+                    g.key_code = scenario == 5 ? PK_SC_NONE : PK_SC_5;
+                    if (scenario == 5) {
+                        g.tap = 1;
+                        g.tap_x = 0x20;
+                        g.tap_y = 0x32;
+                    }
+                    pk_objects_update(&g);
+                    if (scenario == 6) {
+                        CHECK(g.phase == 3 && g.world.teams[0][12] == 0);
+                        g.cursor = 1;
+                        g.key_code = PK_SC_5;
+                        pk_objects_update(&g);
+                    }
+                }
+                CHECK(g.phase == 2);
+                if (scenario == 0 || scenario == 5 || scenario == 8) {
+                    g.key_code = PK_SC_5;
+                    pk_objects_update(&g);
+                    CHECK(g.world.events[1][1] == 0);
+                }
+            } else {
+                CHECK(g.phase == 2);
+            }
+            CHECK(g.world.areas[0][30] == (scenario == 2 || scenario == 3 ? 0 : scenario == 4 || scenario == 7 ? 1 : 2));
+            g.curtain = PK_CURTAIN_HELD;
+            pk_mode_result(&g);
+            CHECK(g.mode == PK_MODE_FIELD);
+            CHECK(pk_world_load(&saved) && saved.world.areas[0][30] == g.world.areas[0][30]);
+            if (scenario == 0 || scenario == 5 || scenario == 8) {
+                ev = 0;
+                CHECK(g.world.events[ev][1] == 1 && g.world.events[ev][2] == 2);
+                CHECK(g.world.events[ev][3] == 0 && g.world.events[ev][6] == 0 && g.world.teams[0][12] == 1);
+                CHECK(pk_world_load(&saved) && saved.world.events[ev][1] == 1 && saved.world.teams[0][12] == 1);
+                ticks = g.world.events[ev][0];
+                CHECK(ticks > 0);
+                for (i = 0; i < ticks; i++) {
+                    pk_events_tick(&g);
+                }
+                CHECK(pk_event_finished(&g) == ev);
+            }
+            pk_game_shutdown(&g);
+        }
+    }
+    pk_app_unload();
+    pk_fs_quit();
+    pk_fs_set_pref_dir(NULL);
+    for (i = 0; i < (int)SDL_arraysize(files); i++) {
+        SDL_snprintf(path, sizeof(path), "%s/%s", dir, files[i]);
+        SDL_RemovePath(path);
+    }
+    SDL_snprintf(path, sizeof(path), "%s/english", dir);
+    SDL_RemovePath(path);
+    SDL_RemovePath(dir);
+}
+
+static void test_floor_with_game_data(void)
+{
+    const char *data = SDL_getenv("PK_TEST_DATA"), *pref = SDL_getenv("PK_TEST_PREF");
+    static pk_game g;
+    pk_object *root;
+    int i, ev;
+    if (!data) {
+        return;
+    }
+    CHECK(pref && *pref);
+    if (!pref || !*pref) {
+        return;
+    }
+    pk_fs_set_pref_dir(pref);
+    if (!pk_fs_init(data) || !pk_app_load() || !pk_data_load()) {
+        CHECK(false);
+        pk_data_unload();
+        pk_app_unload();
+        pk_fs_quit();
+        pk_fs_set_pref_dir(NULL);
+        return;
+    }
+    CHECK(pk_app_i32(0x100ac7dcu + 2 * 0x28) == 3);
+    pk_game_init(&g);
+    g.world.current_area = 2;
+    g.world.areas[2][30] = 1;
+    g.world.teams[0][0] = 0;
+    g.world.teams[0][9] = 0;
+    g.world.units[0][0] = 0;
+    g.world.units[0][3] = 0;
+    g.world.units[0][7] = 10;
+    SDL_zero(pk_b);
+    for (i = 0; i < 6; i++) {
+        pk_b.rec[0][i][0] = pk_b.rec[1][i][0] = 0xff;
+    }
+    pk_b.rec[0][0][0] = 0;
+    pk_b.rec[0][0][7] = 7;
+    pk_b.team = 0;
+    pk_b.formation = 0xd;
+    pk_b.area = 2;
+    pk_b.spot = 0;
+    pk_b.mode = 3;
+    pk_b.won = 1;
+    pk_game_set_mode(&g, PK_MODE_KINGDOM);
+    pk_mode_result(&g);
+    g.curtain = PK_CURTAIN_NONE;
+    g.timer = 10;
+    g.key_code = PK_SC_5;
+    pk_mode_result(&g);
+    CHECK(g.phase == 3);
+    g.key_code = PK_SC_NONE;
+    pk_objects_update(&g);
+    root = pk_ui_root(&g);
+    CHECK(root != NULL);
+    if (root) {
+        root->state = 2;
+        g.key_code = PK_SC_5;
+        pk_objects_update(&g);
+    }
+    CHECK(g.phase == 2 && g.world.teams[0][12] == 1);
+    g.curtain = PK_CURTAIN_HELD;
+    pk_mode_result(&g);
+    for (i = 0; i < 100; i++) {
+        pk_events_tick(&g);
+    }
+    ev = pk_event_finished(&g);
+    CHECK(ev != 0xff);
+    if (ev != 0xff) {
+        pk_event_handle(&g, ev);
+        for (i = 0; i < 200 && pk_help_active(); i++) {
+            g.key_code = PK_SC_5;
+            pk_help_input(&g);
+        }
+        if (g.mode != PK_MODE_BATTLE) {
+            pk_event_handle(&g, ev);
+        }
+        CHECK(g.mode == PK_MODE_BATTLE && g.boss_battle == 1);
+        CHECK(pk_b.team == 0 && pk_b.spot == 0 && pk_b.rec[0][0][7] == 7);
+    }
+    pk_game_shutdown(&g);
+    pk_data_unload();
+    pk_app_unload();
+    pk_fs_quit();
+    pk_fs_set_pref_dir(NULL);
+}
+
 static void test_smooth(void)
 {
     static pk_game g;
@@ -423,6 +670,8 @@ int main(int argc, char **argv)
     test_world();
     test_touch();
     test_upgrade_confirmation();
+    test_floor_continuation();
+    test_floor_with_game_data();
     test_smooth();
     SDL_Log("%d checks, %d failed", g_run, g_fail);
     return g_fail ? 1 : 0;

@@ -16,6 +16,7 @@
 #include "game/pk_rules.h"
 #include "game/pk_scenes.h"
 #include "game/pk_world.h"
+#include "game/ui_dialog.h"
 #include "gfx/pk_font.h"
 #include "input/pk_input.h"
 #include "platform/pk_play_games.h"
@@ -1975,6 +1976,83 @@ static struct
     char item[7][48];
 } s_res;
 
+/* 0x1000c174: two rows and the next-floor question. */
+static void floor_choice_update(pk_object *o, pk_game *g)
+{
+    if (o->type != 0xc2) {
+        if (o->state == 0) {
+            pk_ui_setup_sprite(g, o, 0x17, 0x1007ea68u, 0x4e1);
+            pk_ui_start_offset(o);
+            o->state = 1;
+        }
+        if (o->state == 1) {
+            pk_ui_slide_in(o);
+            if (++o->counter > 5) {
+                o->state = 2;
+            }
+        }
+        o->frame = g->cursor == o->arg1 ? 0x3d : 0x3c;
+        pk_game_mestext(g, 65 + o->arg1, o->x + 0x42, o->y + 0xc, 0, PK_ALIGN_CENTER, 1, PK_FONT_LEGEND);
+        return;
+    }
+    if (o->state == 3) {
+        return;
+    }
+    if (o->state == 0) {
+        pk_object_spawn(g, floor_choice_update, 0, 0, 0, 0, 0x16, 0x32);
+        pk_object_spawn(g, floor_choice_update, 0, 0, 0, 1, 0x16, 0x42);
+        o->state = 1;
+    } else if (o->state == 1) {
+        if (++o->counter > 5) {
+            o->state = 2;
+        }
+    } else {
+        pk_tap_rows(g, 0x16, 0x32, 0x84, 0x10, 2, &g->cursor);
+        if (g->key_code == PK_SC_UP || g->key_code == PK_SC_DOWN) {
+            g->cursor = 1 - g->cursor;
+        } else if (g->key_code == PK_SC_5) {
+            if (g->cursor == 0) {
+                int ev = pk_event_start(g, 2, pk_b.team);
+                if (ev == 0xff) {
+                    PK_ERROR("battle: cannot continue spot mission: event queue full");
+                    pk_audio_play_sfx(1);
+                    return;
+                }
+                g->world.events[ev][6] = pk_b.spot;
+                g->world.teams[pk_b.team][12] = 1;
+            } else if (pk_b.mode == 2) {
+                g->world.areas[pk_b.area][30 + pk_b.spot] = 0;
+            }
+            pk_audio_play_sfx(0);
+            o->state = 3;
+            pk_game_set_curtain(g, PK_CURTAIN_CLOSE);
+            pk_game_set_phase(g, 2);
+            return;
+        }
+    }
+    {
+        Uint16 line[96];
+        const Uint16 *text = pk_data_text(PK_TBL_MESTEXT, 146);
+        char num[16];
+        int n = 0, i;
+        while (*text && n < 90) {
+            line[n++] = *text++;
+        }
+        SDL_snprintf(num, sizeof(num), "%d", g->world.areas[pk_b.area][30 + pk_b.spot] + 1);
+        for (i = 0; num[i] && n < 90; i++) {
+            line[n++] = (Uint16)num[i];
+        }
+        text = pk_data_text(PK_TBL_MESTEXT, 147);
+        while (*text && n < 95) {
+            line[n++] = *text++;
+        }
+        line[n] = 0;
+        pk_drawq_text(&g->drawq, line, 0x58, 0x99, 0, PK_ALIGN_CENTER, 1, PK_FONT_LEGEND);
+        pk_game_mestext(g, 10, 0x58, 0xaf, 0, PK_ALIGN_CENTER, 1, PK_FONT_LEGEND);
+        pk_game_mestext(g, 11, 0x58, 0xba, 0, PK_ALIGN_CENTER, 1, PK_FONT_LEGEND);
+    }
+}
+
 /* FUN_1000b8e0: the results' texts (mestext 1 won / 2 lost at 0x58,0x76;
  * 3 loot and 5 victory points with their numbers; 4 the items, one a
  * line, or 6 none; 0x195 for an undefended kingdom). Record 3 goes with
@@ -2098,14 +2176,36 @@ void pk_mode_result(pk_game *g)
         if (g->curtain == PK_CURTAIN_NONE && ++g->timer > 10 &&
             (g->key_code == PK_SC_5 || g->key_code == PK_SC_BACK)) {
             pk_audio_play_sfx(0);
+            if (pk_b.won && pk_b.mode > 1 && pk_b.area >= 0 && pk_b.area < PK_AREAS &&
+                pk_b.spot >= 0 && pk_b.spot < 5 && pk_b.team >= 0 && pk_b.team < PK_TEAMS) {
+                int *visits = &g->world.areas[pk_b.area][30 + pk_b.spot];
+                int fights = (int)pk_app_i32(0x100ac7dcu + (Uint32)(pk_b.area * 0x28 + pk_b.spot * 8));
+                if (*visits < fights) {
+                    pk_object *root = pk_object_spawn(g, floor_choice_update, 0xc2, 0, 0, 0, 0, 0);
+                    if (root) {
+                        g->cursor = 0;
+                        pk_game_set_phase(g, 3);
+                        return;
+                    }
+                    PK_ERROR("battle: cannot open floor choice");
+                    return;
+                }
+                *visits = 0;
+            }
             pk_game_set_curtain(g, PK_CURTAIN_CLOSE);
             pk_game_set_phase(g, 2);
         }
         return;
     }
+    if (g->phase == 3) {
+        return;
+    }
     if (g->phase == 2) {
         if (g->curtain == PK_CURTAIN_HELD) {
             pk_objects_clear(g);
+            if (pk_b.won && pk_b.mode > 1) {
+                pk_world_save(g);
+            }
             pk_game_set_mode(g, g->ending_pending ? PK_MODE_ENDING : PK_MODE_FIELD);
             if (!g->ending_pending) {
                 pk_help_show_opened_area(g); /* 0x1000b200: trigger 9 */
