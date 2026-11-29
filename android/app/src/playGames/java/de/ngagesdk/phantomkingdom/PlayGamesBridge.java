@@ -271,7 +271,7 @@ public final class PlayGamesBridge {
     /* Opens the saved game, settling conflicts between devices' cached
      * versions by the most recent one (the start screen compares the
      * result with this device's save itself). */
-    private static Snapshot open(Activity activity, boolean create) throws Exception {
+    private static Snapshot openSnapshot(Activity activity, boolean create) throws Exception {
         SnapshotsClient client = PlayGames.getSnapshotsClient(activity);
         SnapshotsClient.DataOrConflict<Snapshot> result = await(() -> client.open(CloudSync.SNAPSHOT_NAME, create,
             SnapshotsClient.RESOLUTION_POLICY_MOST_RECENTLY_MODIFIED));
@@ -302,7 +302,7 @@ public final class PlayGamesBridge {
             }
         }
         if (!found) return null;
-        Snapshot snapshot = open(activity, false);
+        Snapshot snapshot = openSnapshot(activity, false);
         try {
             return new CloudFile(snapshot.getSnapshotContents().readFully(),
                 snapshot.getMetadata().getLastModifiedTimestamp());
@@ -313,7 +313,7 @@ public final class PlayGamesBridge {
 
     public static void cloudWrite(Activity activity, byte[] data, String description) throws Exception {
         SnapshotsClient client = PlayGames.getSnapshotsClient(activity);
-        Snapshot snapshot = open(activity, true);
+        Snapshot snapshot = openSnapshot(activity, true);
         if (!snapshot.getSnapshotContents().writeBytes(data)) {
             await(() -> client.discardAndClose(snapshot));
             throw new IllegalStateException("Saved game could not be written");
