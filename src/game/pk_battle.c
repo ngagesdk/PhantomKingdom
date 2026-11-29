@@ -1842,10 +1842,9 @@ void pk_mode_battle(pk_game *g)
     }
 }
 
-/* Mode 2: the results (root 0x1000a6dc, rewards FUN_1000d5ac). The
- * original shows a results screen with the loot, the experience and the
- * dropped materials; the port applies the same rewards and returns to
- * the kingdom. */
+/* Mode 2: the results (root 0x1000a6dc, rewards FUN_1000d5ac): the
+ * rewards are applied and the results window shows the outcome, victory
+ * points, loot and dropped materials (pk_mode_result). */
 static int reward_loot(pk_game *g)
 {
     int i, ranks = 0, down = 0, n = 0, bonus = 0, loot;

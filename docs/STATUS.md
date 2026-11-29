@@ -35,12 +35,8 @@ N-Gage Arena through PhantomLink works (tested with two players).
 - In Lab > Upgrade, touch-selecting an upgrade asks for Yes/No confirmation
   before spending loot; the original does not. Keyboard selection retains the
   original immediate-purchase behavior.
-- The Upgrade screen and the detail screens 0x1003c224 / 0x1005fc0c are
-  drawn as text.
 - The pop-up function does not check game+0x5c / +0x140, and area pop-ups
   are remembered in popups.dat instead of +0x174 / +0x178.
-- Several screens (the Global Auction among them) are drawn as text panels
-  instead of the original artwork.
 
 See [NETWORK.md](NETWORK.md) for the online parts in detail and
 [RE_NOTES.md](RE_NOTES.md) for what is known about the original program.

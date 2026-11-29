@@ -7,9 +7,9 @@
  * event to the event handler (0x10028538), which starts a battle against
  * a partydata.dat formation of the current area.
  *
- * Port status: the map shows its background and the search menu; the
- * area picture with its spots, Scout, Chat, Attack, Move and Info are not
- * reconstructed yet. */
+ * The map menu (Search, Attack, Move, Info), the target grid of spots,
+ * rival kingdoms and enemy bases, the search and scout reports and the
+ * travel map follow the original (see docs/RE_NOTES.md). */
 #include "audio/pk_audio.h"
 #include "core/pk_app.h"
 #include "core/pk_fs.h"

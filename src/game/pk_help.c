@@ -9,8 +9,10 @@
  *   kind 2  info###.txt    Map > Info for the area, followed by the
  *           area's ingredient page Ingr###a.txt
  * Nothing is shown when the file is missing, like the original.
- * The port draws a plain window with word-wrapped pages; 5 or Back
- * turns the page, and screens see no key while a pop-up is open. */
+ * The window is the original's letter paper with the secretary (see
+ * pk_help_render). The original shows the text in a native rich text
+ * editor; the port wraps it into pages itself. 5 or Back turns the page,
+ * and screens see no key while a pop-up is open. */
 #include "game/pk_help.h"
 #include "audio/pk_audio.h"
 #include "core/pk_app.h"
@@ -49,8 +51,7 @@ static struct
     Uint16 line[HELP_MAXL][HELP_LINELEN];
     bool page_break[HELP_MAXL]; /* a new page starts at this line */
     int delay;
-    bool tall; /* detail views: a near full-screen window */
-    int area;  /* kind 0: the area of the open pop-up, else -1 (window +0x78) */
+    int area; /* kind 0: the area of the open pop-up, else -1 (window +0x78) */
 } s_help;
 
 /* game+0x574: the word put in place of "XXX" (a unit's new class, ...) */
@@ -243,7 +244,6 @@ void pk_help(pk_game *g, int kind, int id)
     }
     s_help.line_count = 0;
     s_help.page = 0;
-    s_help.tall = false;
     s_help.area = -1;
     if (kind == 0) {
         /* FUN_10071c74: nothing once popupb has been shown; FUN_1005ab64:
@@ -325,39 +325,6 @@ void pk_help_show_opened_area(pk_game *g)
     }
     s_opened_count--;
     pk_help(g, 1, 9);
-}
-
-void pk_help_show_lines(const char *const *lines, int n)
-{
-    int i;
-    if (s_help.active) {
-        return;
-    }
-    s_help.line_count = 0;
-    s_help.page = 0;
-    s_help.tall = true;
-    for (i = 0; i < n && s_help.line_count < HELP_MAXL; i++) {
-        Uint16 u[HELP_LINELEN];
-        const unsigned char *p = (const unsigned char *)lines[i];
-        int k = 0;
-        while (*p && k < HELP_LINELEN - 1) { /* UTF-8 -> UTF-16 (BMP) */
-            Uint32 c = *p++;
-            if (c >= 0xe0 && p[0] && p[1]) {
-                c = ((c & 0xf) << 12) | ((p[0] & 0x3f) << 6) | (p[1] & 0x3f);
-                p += 2;
-            } else if (c >= 0xc0 && p[0]) {
-                c = ((c & 0x1f) << 6) | (p[0] & 0x3f);
-                p++;
-            }
-            u[k++] = (Uint16)c;
-        }
-        push_line(u, k, i == 0);
-    }
-    if (s_help.line_count == 0) {
-        return;
-    }
-    s_help.active = true;
-    s_help.delay = 6;
 }
 
 /* first line of page p and its length */

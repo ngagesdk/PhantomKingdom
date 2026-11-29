@@ -1080,7 +1080,8 @@ void pk_rankup_update(pk_object *o, pk_game *g)
  *   category 3  castle style  game+0x4e4 >> 2, 4 choices, 2000 loot
  * Names are mestext ids: categories 0xa3 + c; choices 0xab + 2n,
  * 0xb9 + n, 0xc4 + n, 0x107 + n. Owned choices cannot be bought again.
- * The port shows the screens as a text panel. */
+ * The screens are drawn as in the original (plates, previews and help
+ * lines, see upg_panel_update). */
 
 static struct
 {

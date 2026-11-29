@@ -342,7 +342,8 @@ Texts are UTF-16 files in Fabbis/<language>/ of the installation:
 popupa/b###.txt (kind 0), trigger###.txt (kind 1, once-only flag per id
 at 0x100aefc0, seen flags +0x2c4), info###.txt (kind 2, Map > Info:
 FUN_10071c74(g, 2, area)), followed by Ingr###a/b.txt. A missing file
-means no pop-up. Implemented in src/game/pk_help.c (plain window).
+means no pop-up. Implemented in src/game/pk_help.c (window: see
+"Secretary pop-ups (0x1005ad94)").
 
 ## Party > List (0x1003d8a0)
 
@@ -350,7 +351,8 @@ Dialog 0xd (Item / Unit). Item: dialog 0xb kinds -> item list
 0x10039b34 -> detail 0x1003c224 (hub 0x1003bf3c). Unit: unit list
 0x1004a4a0 with +0x120 = +0x124 = 1 -> detail (hub 0x1005fc0c). In
 the List any unit / item can be picked (Form only takes free ones).
-Port: details drawn as a text window (src/game/scene_list.c).
+Port: src/game/scene_list.c (detail pages: see "Screens that replaced
+the port's text panels").
 
 ## Lab > Combine (0x100329a0 / 0x10032ee0 / 0x100342b8)
 
@@ -363,7 +365,7 @@ Slots at game+0x17914 (pointer struct): mold, ore, extra A, extra B
 entry. Cost = result rank * 200 (FUN_10063570). Success: rand%100 <
 rate; materials replaced by the result. Failure: materials lost, no
 cost. Full: items > 249 (unless the result is kind 4), equipment > 99.
-Port: scene_lab.c, text panel.
+Port: scene_lab.c (panels: see "Lab panels").
 
 ## Lab > Vault, Rank Up, Upgrade
 
@@ -434,8 +436,7 @@ A spot of kind 4 (fight count 0) runs a quest (event kind 2 -> 0x100525ac, FUN_1
 FUN_10074378 / FUN_10073a50): per-spot state in area words 5..9
 (+0x7824), 10..14 (+0x7838), 15..29 (+0x784c, 3 per spot), texts in
 questmes.dat, rewards from quest_weapon/armor/accessories.dat and
-questitem.dat. The port reports that the quest is not available and
-brings the party home.
+questitem.dat.
 
 Port (scene_quest.c): offline quests are 0 or 1 (both trades). New
 quest: pages 0, Yes/No (0x10053208), accept -> page 1 and the state
@@ -552,8 +553,8 @@ special moves, summons and equipment properties with fixed seeds.
 - Unit markers (0x10003d28): image 0x5e, frames 0x1007da64, 2 + slot
   (player side) / 6 + slot, 0x40 above the unit, kept on screen.
 - Unit sheets (0x102 + type * 2) have white frame margins that their
-  masks mark opaque; the port makes connected white areas transparent
-  (src/gfx/pk_gfx.c) so no white bars show beside units.
+  masks mark opaque; the port makes them transparent (src/gfx/pk_gfx.c,
+  see "Sheet margins") so no white bars show beside units.
 
 ## Attract mode (0x10036e68)
 
@@ -865,8 +866,15 @@ pk_battle_fx().
 
 Unit sheets keep their frame margins opaque in the mask; most use white,
 some a light colour (0xEEEEFF, 0xEEEEEE, 0xBBFFFF, ...). Frames whose
-rectangle reaches into a margin would show it, so the port makes the
-sheet's commonest light opaque colour transparent where it forms areas.
+rectangle reaches into a margin would show it. The margins lie on a 4
+pixel grid, so the port makes a white (or margin colour) area transparent
+when it is connected to the sheet border, when 85 % or more of it are
+whole 4x4 cells of that grid, or, inside other white areas, where whole
+cells form a straight run at least 8 cells long and at most 2 cells thick.
+The margin colour is the commonest light colour on the sheet border.
+White drawn as part of a sprite (the Necromancer's skull, highlights,
+spell effects) is irregular and stays opaque. How the original avoids
+showing the margins is not known yet.
 Many large sheets hold a mirrored copy of the frames in their lower half.
 
 ## Trap reveal (0x10002030, 0x10003670)
@@ -967,8 +975,8 @@ FUN_1005826c after a rank up; five rows, left / right page by five.
   shop (state 6). Requests show the window frame 0xa9 (frames 0x1008d3e4,
   160 x 48) at (0x5a, 0x5d) with mestext 354 / 355 at its centre +(-2, -10)
   and +(-2, 2) (object state 0xb), and the cursor animation at (0x58, 0x6c)
-  (state 0xc). The port draws the lists on a white window instead of the
-  original list screens (0x1002bd20 ...), not decoded yet.
+  (state 0xc). The list screens follow 0x1002df64, see "Screens that
+  replaced the port's text panels".
 
 ## Screens that replaced the port's text panels
 
