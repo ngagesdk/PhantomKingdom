@@ -30,7 +30,7 @@ import java.security.MessageDigest
 class CloudFile(@JvmField val data: ByteArray, @JvmField val modified: Long)
 
 /** What a save shows in the conflict dialog: from the save header (docs/FORMATS.md). */
-data class SaveSummary(val name: String, val points: Int, val loot: Int, val modified: Long) {
+internal data class SaveSummary(val name: String, val points: Int, val loot: Int, val modified: Long) {
     companion object {
         /** save is a plain save (0x2958 bytes, CRC checked) or an imported phone save with salt. */
         fun of(archive: SaveArchive, modified: Long): SaveSummary {
