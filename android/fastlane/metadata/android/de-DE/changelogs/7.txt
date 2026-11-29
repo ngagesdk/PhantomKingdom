@@ -1,0 +1,4 @@
+- Weiße Teile von Einheiten, etwa der Schädel des Necromancers und Zaubereffekte, sind nicht mehr durchsichtig.
+- Dem Master Fist fehlen keine Teile der Haut mehr.
+- Rivalen auf der Karte zeigen nun die richtige Burg, Farbe, Transporter und Markierung (originales N-Gage-Format).
+- Optionaler Cloud-Spielstand über Google Play Games: Setze dein Königreich mit derselben N-Gage-ID auf einem anderen Handy fort (Settings > Cloud save).

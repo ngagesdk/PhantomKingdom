@@ -1,0 +1,4 @@
+- Fixed white parts of units, such as the Necromancer's skull and spell effects, showing as transparent.
+- Fixed the Master Fist losing parts of his skin.
+- Rival kingdoms on the map now show the right castle, colour, transporter and mark (original N-Gage format).
+- Added optional cloud save with Google Play Games: continue your kingdom with the same N-Gage ID on another phone (Settings > Cloud save).
