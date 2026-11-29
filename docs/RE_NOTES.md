@@ -577,6 +577,14 @@ n, frames 0x100910f4, flags 0x4e1) per tenth line ((line + 5) % 10 ==
 
 ## N-Gage Arena (online)
 
+Message 1 (FUN_10065ce0, 24 bytes): [1] tag, [2] area (+0x424), [3]
+unit level (+0xd8), [4] castle (+0x4e4, size + colour * 4), [5]
+transporter (+0x4e8), [6] mark (+0x4ec), own name @8. The 134 entry
+repeats [3..6] at +16..+19; the search report (0x10059fe4) copies them
+into the rival arrays +0x118 / +0x12c / +0x140 / +0x154 and the map
+(0x1003ffe4) draws +0x12c + 0x12, +0x140 * 2 + 3 / + 2 and +0x154 + 0xc.
+The unit level is not drawn.
+
 Rooms and messages: PhantomLink docs/ARENA.md. Port details: the
 defender's answer 137 (FUN_100669a8): [2] battlefield (+0xd4) or 0xff
 (no defense party / busy), [3] party order (+0x277c), [4] trap (+0x4f4),

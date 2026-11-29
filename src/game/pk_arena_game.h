@@ -8,7 +8,7 @@
 typedef struct pk_rival
 {
     char name[17];
-    Uint8 look[4]; /* size, transporter, mark, colour */
+    Uint8 look[4]; /* unit level, castle (size + colour * 4), transporter, mark */
 } pk_rival;
 extern pk_rival g_rivals[PK_RIVALS_MAX];
 extern int g_rival_count, g_rival_area;

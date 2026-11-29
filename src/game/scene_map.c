@@ -224,7 +224,8 @@ static void u16_to_utf8(const Uint16 *s, char *out, int cap)
 typedef struct rival_entry
 {
     char name[17];
-    Uint8 look[4]; /* size, transporter, mark, colour; 0xff = none */
+    Uint8 look[4]; /* unit level, castle (size + colour * 4), transporter,
+                    * mark (+0x118 / +0x12c / +0x140 / +0x154); 0xff = none */
 } rival_entry;
 static rival_entry s_rtab[PK_RIVALS_MAX];
 static const rival_entry *rival_of(const pk_game *g, int slot);
@@ -1904,17 +1905,19 @@ static void cell_setup(pk_game *g, pk_object *o)
     } else if (t == 1) {
         fr = o->arg0 == 0x10 ? (int)pk_app_i32(0x10096344u + (Uint32)g->world.current_area * 0x10u) / 100 + 0x12 : -1;
     } else if (t == 2 && rival_of(g, i)) {
-        const Uint8 *lk = rival_of(g, i)->look; /* size, transporter, mark, colour */
+        /* 0x1003ffe4: [1] castle, [2] transporter, [3] mark ([0], the
+         * unit level, is not drawn) */
+        const Uint8 *lk = rival_of(g, i)->look;
         img = 0x45;
         frames = 0x10095db0u;
         if (o->arg0 == 0x10) {
-            fr = lk[1] == 5 ? -1 : lk[1] * 2 + 3;
+            fr = lk[2] == 5 ? -1 : lk[2] * 2 + 3;
         } else if (o->arg0 == 0x11) {
-            fr = lk[0] + lk[3] * 4 + 0x12;
+            fr = lk[1] + 0x12;
         } else if (o->arg0 == 0x12) {
-            fr = lk[1] == 5 ? -1 : lk[1] * 2 + 2;
+            fr = lk[2] == 5 ? -1 : lk[2] * 2 + 2;
         } else {
-            fr = lk[2] == 5 ? -1 : lk[2] + 0xc;
+            fr = lk[3] == 5 ? -1 : lk[3] + 0xc;
         }
     }
     pk_ui_setup_sprite(g, o, img, frames, fr >= 0 ? 0x4c1 : 0x4c0);

@@ -6,7 +6,8 @@
  * --arena-user and --arena-pass (kept in arena.cfg next to the save),
  * loads the kingdom and plays it online: game+0x1aa0c == 2 is
  * g->arena_online. While online the game sends
- *   1  online   [2] area, [3..6] look, name @8   (answer 129)
+ *   1  online   [2] area, [3] unit level, [4..6] castle, transporter,
+ *               mark, name @8                    (answer 129)
  *   2  keep alive every ~165 frames, name @4     (answer 130)
  *   5  moved    [2] new area, name @4
  *   3  offline  name @4
@@ -137,10 +138,12 @@ bool pk_arena_send_online(pk_game *g)
     m[0] = 1;
     m[1] = (Uint8)pk_arena_next_tag();
     m[2] = (Uint8)g->world.current_area;
-    m[3] = (Uint8)(g->world.h_4e4 & 3);    /* castle */
-    m[4] = (Uint8)(g->world.h_4e8 & 0xff); /* transporter */
-    m[5] = (Uint8)(g->world.h_4ec & 0xff); /* mark */
-    m[6] = (Uint8)(g->world.h_4e4 >> 2);   /* colour / style */
+    /* FUN_10065ce0: the unit level (+0xd8), then the look as the map draws
+     * it: castle (+0x4e4, size + colour * 4), transporter, mark */
+    m[3] = (Uint8)(g->world.unit_level & 0xff);
+    m[4] = (Uint8)(g->world.h_4e4 & 0xff);
+    m[5] = (Uint8)(g->world.h_4e8 & 0xff);
+    m[6] = (Uint8)(g->world.h_4ec & 0xff);
     put_name(m + 8, pk_online_user());
     if (!pk_online_send(m, 24)) {
         PK_WARN("arena: could not publish kingdom appearance");
