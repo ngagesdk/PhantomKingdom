@@ -63,6 +63,104 @@ int pk_gfx_bank_count(pk_bank bank)
     return bank < PK_BANK_COUNT ? G.mbm[bank].count : 0;
 }
 
+/* Port: marks margin strips inside a white area of a unit sheet (see
+ * pk_gfx_image). wm holds 5 for the area's pixels (listed in pts), the
+ * 4x4 cells of the 4 pixel grid that the area fills completely are
+ * candidates. A run of at least 8 such cells in a row or column, each
+ * of them at most 2 cells thick across the run, is set to 4 (margin). */
+static void clear_strips(Uint8 *wm, int w, int h, const int *pts, int n)
+{
+    int cw = w / 4, ch = h / 4, q, x, y, dx, dy, pass;
+    int x0 = cw, y0 = ch, x1 = -1, y1 = -1, bw, bh;
+    Uint8 *cell, *thin;
+
+    for (q = 0; q < n; q++) {
+        x = (pts[q] % w) / 4;
+        y = (pts[q] / w) / 4;
+        if (x < cw && y < ch) {
+            x0 = SDL_min(x0, x);
+            y0 = SDL_min(y0, y);
+            x1 = SDL_max(x1, x);
+            y1 = SDL_max(y1, y);
+        }
+    }
+    if (x1 < x0 || y1 < y0) {
+        return;
+    }
+    bw = x1 - x0 + 1;
+    bh = y1 - y0 + 1;
+    cell = (Uint8 *)SDL_calloc((size_t)bw * (size_t)bh, 2);
+    if (!cell) {
+        return;
+    }
+    thin = cell + (size_t)bw * (size_t)bh;
+    for (y = 0; y < bh; y++) {
+        for (x = 0; x < bw; x++) {
+            int full = 1;
+            for (dy = 0; dy < 4 && full; dy++) {
+                for (dx = 0; dx < 4; dx++) {
+                    if (wm[((y0 + y) * 4 + dy) * w + (x0 + x) * 4 + dx] != 5) {
+                        full = 0;
+                        break;
+                    }
+                }
+            }
+            cell[y * bw + x] = (Uint8)full;
+        }
+    }
+    /* pass 0: vertical strips (thin across x), pass 1: horizontal ones */
+    for (pass = 0; pass < 2; pass++) {
+        int na = pass ? bw : bh, nb = pass ? bh : bw, a, b, s, e;
+#define CELL(a_, b_) (pass ? cell[(b_) * bw + (a_)] : cell[(a_) * bw + (b_)])
+#define THIN(a_, b_) (pass ? thin[(b_) * bw + (a_)] : thin[(a_) * bw + (b_)])
+        /* thickness: run of full cells across the strip direction */
+        for (a = 0; a < na; a++) {
+            for (b = 0; b < nb; b = e) {
+                for (s = b; s < nb && !CELL(a, s); s++) {
+                }
+                for (e = s; e < nb && CELL(a, e); e++) {
+                }
+                for (q = s; q < e; q++) {
+                    if (pass) {
+                        thin[q * bw + a] = (Uint8)(e - s <= 2);
+                    } else {
+                        thin[a * bw + q] = (Uint8)(e - s <= 2);
+                    }
+                }
+                if (e == s) {
+                    e++;
+                }
+            }
+        }
+        /* runs of thin cells along the strip direction */
+        for (b = 0; b < nb; b++) {
+            for (a = 0; a < na; a = e) {
+                for (s = a; s < na && !THIN(s, b); s++) {
+                }
+                for (e = s; e < na && THIN(e, b); e++) {
+                }
+                if (e - s >= 8) {
+                    for (q = s; q < e; q++) {
+                        int cx = x0 + (pass ? q : b), cy = y0 + (pass ? b : q);
+                        for (dy = 0; dy < 4; dy++) {
+                            for (dx = 0; dx < 4; dx++) {
+                                wm[(cy * 4 + dy) * w + cx * 4 + dx] = 4;
+                            }
+                        }
+                    }
+                }
+                if (e == s) {
+                    e++;
+                }
+            }
+        }
+        SDL_memset(thin, 0, (size_t)bw * (size_t)bh);
+#undef CELL
+#undef THIN
+    }
+    SDL_free(cell);
+}
+
 const pk_image *pk_gfx_image(pk_bank bank, int id, bool with_mask)
 {
     cached *c;
@@ -97,20 +195,32 @@ const pk_image *pk_gfx_image(pk_bank bank, int id, bool with_mask)
         SDL_free(mask);
         /* Unit sprite sheets (images 0x102 + type * 2) keep their white
          * frame margins opaque in the mask; the original shows no such
-         * margins. Port: white areas (a white pixel with a white
-         * neighbour) become transparent; lone white highlights stay. */
+         * margins. Port: the margins are white areas laid out on a 4 pixel
+         * grid. A white area becomes transparent if it is connected to the
+         * sheet border, or if it consists (85 % or more) of whole 4x4
+         * cells of that grid, like the strips enclosed between frames.
+         * In other white areas, straight runs of whole cells (at least 8
+         * cells long and at most 2 cells thick) are margin strips touching
+         * a sprite's white. White drawn as part of a sprite (the
+         * Necromancer's skull, highlights, spell effects) is irregular
+         * and stays. */
         if (bank == PK_BANK_MAIN && id >= 0x102 && id < 0x102 + 115 * 2) {
             Uint8 *wm = (Uint8 *)SDL_calloc((size_t)w * (size_t)h, 1);
+            int *queue = (int *)SDL_malloc(sizeof(int) * (size_t)w * (size_t)h);
             int x, y;
             Uint32 key = 0x00FFFFFFu;
             { /* the margin colour: white, or the commonest light opaque
-               * colour (some sheets use 0xEEEEFF, 0xEEEEEE, ...) */
+               * colour on the sheet border (some sheets use 0xEEEEFF,
+               * 0xEEEEEE, ...) */
                 Uint32 cand[8] = { 0 };
                 int cnt[8] = { 0 }, n = 0, k, best = -1;
-                for (i = 0; i < w * h; i += 3) {
+                for (i = 0; i < w * h; i++) {
                     Uint32 pc = px[i];
                     int r = (int)((pc >> 16) & 0xff), gg = (int)((pc >> 8) & 0xff), bb = (int)(pc & 0xff);
-                    if (!(pc & 0xFF000000u) || r + gg + bb <= 600) {
+                    x = i % w;
+                    y = i / w;
+                    if ((x != 0 && x != w - 1 && y != 0 && y != h - 1) || !(pc & 0xFF000000u) ||
+                        r + gg + bb <= 600) {
                         continue;
                     }
                     pc &= 0x00FFFFFFu;
@@ -130,29 +240,104 @@ const pk_image *pk_gfx_image(pk_bank bank, int id, bool with_mask)
                         best = k;
                     }
                 }
-                if (best >= 0 && cnt[best] > 100) {
+                if (best >= 0 && cnt[best] > 16) {
                     key = cand[best];
                 }
             }
-            if (wm) {
+            if (wm && queue) {
+                int head = 0, tail = 0;
+                /* wm: 1 = margin colour, 2 = margin (reached from the border) */
                 for (i = 0; i < w * h; i++) {
                     Uint32 pc = px[i] & 0x00FFFFFFu;
-                    wm[i] = (px[i] & 0xFF000000u) && (pc == 0x00FFFFFFu || pc == key);
+                    wm[i] = (Uint8)((px[i] & 0xFF000000u) && (pc == 0x00FFFFFFu || pc == key));
                 }
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
-                        int k = y * w + x;
-                        if (!wm[k]) {
-                            continue;
-                        }
-                        if ((x > 0 && wm[k - 1]) || (x + 1 < w && wm[k + 1]) || (y > 0 && wm[k - w]) ||
-                            (y + 1 < h && wm[k + w])) {
-                            px[k] &= 0x00FFFFFFu;
+                for (i = 0; i < w * h; i++) {
+                    x = i % w;
+                    y = i / w;
+                    /* lone white pixels (highlights) stay */
+                    if (wm[i] && (x == 0 || x == w - 1 || y == 0 || y == h - 1) &&
+                        ((x > 0 && wm[i - 1]) || (x + 1 < w && wm[i + 1]) || (y > 0 && wm[i - w]) ||
+                         (y + 1 < h && wm[i + w]))) {
+                        wm[i] = 2;
+                        queue[tail++] = i;
+                    }
+                }
+                while (head < tail) {
+                    int k = queue[head++], nb[4], j;
+                    x = k % w;
+                    y = k / w;
+                    nb[0] = x > 0 ? k - 1 : -1;
+                    nb[1] = x + 1 < w ? k + 1 : -1;
+                    nb[2] = y > 0 ? k - w : -1;
+                    nb[3] = y + 1 < h ? k + w : -1;
+                    for (j = 0; j < 4; j++) {
+                        if (nb[j] >= 0 && wm[nb[j]] == 1) {
+                            wm[nb[j]] = 2;
+                            queue[tail++] = nb[j];
                         }
                     }
                 }
-                SDL_free(wm);
+                /* enclosed areas: 3 = being measured, 4 = margin, 5 = kept */
+                for (i = 0; i < w * h; i++) {
+                    int n, cells, q, k;
+                    if (wm[i] != 1) {
+                        continue;
+                    }
+                    head = 0;
+                    tail = 0;
+                    wm[i] = 3;
+                    queue[tail++] = i;
+                    while (head < tail) {
+                        int nb[4], j;
+                        k = queue[head++];
+                        x = k % w;
+                        y = k / w;
+                        nb[0] = x > 0 ? k - 1 : -1;
+                        nb[1] = x + 1 < w ? k + 1 : -1;
+                        nb[2] = y > 0 ? k - w : -1;
+                        nb[3] = y + 1 < h ? k + w : -1;
+                        for (j = 0; j < 4; j++) {
+                            if (nb[j] >= 0 && wm[nb[j]] == 1) {
+                                wm[nb[j]] = 3;
+                                queue[tail++] = nb[j];
+                            }
+                        }
+                    }
+                    n = tail;
+                    cells = 0;
+                    for (q = 0; q < n; q++) {
+                        int cx, cy, dx, dy, full = 1;
+                        k = queue[q];
+                        cx = (k % w) & ~3;
+                        cy = (k / w) & ~3;
+                        if (cx + 4 > w || cy + 4 > h) {
+                            continue;
+                        }
+                        for (dy = 0; dy < 4 && full; dy++) {
+                            for (dx = 0; dx < 4; dx++) {
+                                if (wm[(cy + dy) * w + cx + dx] != 3) {
+                                    full = 0;
+                                    break;
+                                }
+                            }
+                        }
+                        cells += full;
+                    }
+                    for (q = 0; q < n; q++) {
+                        wm[queue[q]] = (Uint8)(n >= 16 && cells * 100 >= n * 85 ? 4 : 5);
+                    }
+                    if (cells >= 8 * 16 && wm[i] == 5) {
+                        clear_strips(wm, w, h, queue, n);
+                    }
+                }
+                for (i = 0; i < w * h; i++) {
+                    if (wm[i] == 2 || wm[i] == 4) {
+                        px[i] &= 0x00FFFFFFu;
+                    }
+                }
             }
+            SDL_free(queue);
+            SDL_free(wm);
             /* Four sheets (types 0x11, 0x1e, 0x35, 0x54 in the known data)
              * were saved again with a size in twips, and saved mirrored:
              * their frame tables only fit the flipped bitmap. */
