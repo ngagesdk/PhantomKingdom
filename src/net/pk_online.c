@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "net/pk_online.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "net/pk_arena.h"
 #include "net/pk_snap.h"
 #include <SDL3/SDL.h>
@@ -247,4 +248,12 @@ int pk_online_poll(Uint8 *out, int cap)
     O.qhead = (O.qhead + 1) % QUEUE;
     O.qcount--;
     return n;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_online(void)
+{
+    SDL_zero(O);
+    SDL_zeroa(s_room);
+    SDL_strlcpy(s_room, "Scrimmage", sizeof(s_room));
 }

@@ -9,6 +9,7 @@
  *
  * The screens behind the menu entries are in their own files
  * (scene_form.c, scene_lab.c, scene_map.c, scene_shop.c, ...). */
+#include "core/pk_reset.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_help.h"
 #include "game/pk_scenes.h"
@@ -575,4 +576,11 @@ void pk_kingdom_ui_update(pk_object *o, pk_game *g)
     if (g->curtain == PK_CURTAIN_HELD) {
         pk_object_kill(o);
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_field(void)
+{
+    s_ui_game = NULL;
+    s_scrim_told = 0;
 }

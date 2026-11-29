@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "engine/pk_textq.h"
+#include "core/pk_reset.h"
 #include "core/pk_text.h"
 
 #include <SDL3/SDL.h>
@@ -10,13 +11,14 @@ void pk_drawq_reset(pk_drawq *q)
     q->sprite_count = 0;
 }
 
+static int s_text_warned;
+
 void pk_drawq_text(pk_drawq *q, const Uint16 *s, int x, int y, pk_color c, pk_align a, int layer, int font)
 {
     pk_text_cmd *t;
     int i;
     if (q->text_count >= PK_TEXTQ_MAX) {
-        static int warned;
-        if (!warned++) {
+        if (!s_text_warned++) {
             SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "text queue full");
         }
         return; /* the original silently drops entries past 64 too */
@@ -77,4 +79,10 @@ void pk_drawq_render(const pk_drawq *q, int layer)
             pk_gfx_text(t->font, t->x, t->y, t->text, t->color, t->align);
         }
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_textq(void)
+{
+    s_text_warned = 0;
 }

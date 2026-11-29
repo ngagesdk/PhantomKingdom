@@ -18,6 +18,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_data.h"
 #include "game/pk_help.h"
@@ -1388,4 +1389,16 @@ void pk_upgrade_update(pk_object *o, pk_game *g)
     default:
         break;
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_lab(void)
+{
+    SDL_zero(s_comb);
+    s_cc_choice = 0;
+    s_cc_full = 0;
+    SDL_zero(s_rank);
+    SDL_zeroa(s_rank_name);
+    SDL_zero(s_dict);
+    SDL_zero(s_upg);
 }

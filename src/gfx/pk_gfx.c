@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "gfx/pk_gfx.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "core/pk_text.h"
 #include "gfx/pk_font.h"
 #include "gfx/pk_mbm.h"
@@ -419,4 +420,10 @@ void pk_gfx_text_utf8(int font, int x, int y, const char *s, pk_color c, pk_alig
     Uint16 buf[PK_TEXT_MAX];
     pk_text_from_utf8(s, buf, PK_TEXT_MAX);
     pk_gfx_text(font, x, y, buf, c, align);
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_gfx(void)
+{
+    SDL_zero(G);
 }

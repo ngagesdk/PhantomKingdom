@@ -3,6 +3,7 @@
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
 #include "core/pk_rand.h"
+#include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
 
@@ -122,4 +123,10 @@ bool pk_identity_init(const char *override_imei)
 const char *pk_identity_imei(void)
 {
     return g_imei;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_identity(void)
+{
+    SDL_zeroa(g_imei);
 }

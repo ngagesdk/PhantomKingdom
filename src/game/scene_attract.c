@@ -22,6 +22,7 @@
 #include "audio/pk_audio.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "game/pk_scenes.h"
 #include "gfx/pk_font.h"
 #include <SDL3/SDL.h>
@@ -285,4 +286,10 @@ void pk_attract_update(pk_object *o, pk_game *g)
     default:
         break;
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_attract(void)
+{
+    SDL_zeroa(s_slot);
 }

@@ -2,6 +2,7 @@
 #include "audio/pk_audio.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
 
@@ -222,4 +223,10 @@ void pk_audio_pause(bool paused)
     } else {
         SDL_ResumeAudioStreamDevice(A.stream);
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_audio(void)
+{
+    SDL_zero(A);
 }

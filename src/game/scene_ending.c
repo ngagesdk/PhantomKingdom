@@ -18,6 +18,7 @@
  * pictures are read from the user's installation. */
 #include "audio/pk_audio.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "core/pk_text.h"
 #include "game/pk_data.h"
 #include "game/pk_help.h"
@@ -245,4 +246,10 @@ void pk_mode_ending(pk_game *g)
         roll_finish(g);
         break;
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_ending(void)
+{
+    SDL_zero(s_end);
 }

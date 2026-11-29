@@ -65,6 +65,9 @@ stays the same until the app is uninstalled.
 5. **Play.** Tap the play button. Choose **N-Gage Arena** in the game's
    title menu to play online.
 
+An iOS version with the same features is in `ios/`; build it with Xcode,
+see [ios/README.md](ios/README.md).
+
 For building the app and other ways to copy the game data, see
 [android/README.md](android/README.md). APKs of every build are available
 on the [Continuous Integration](https://github.com/ngagesdk/PhantomKingdom/actions/workflows/continuous-integration.yml)
@@ -76,6 +79,7 @@ For online play and running your own server, see
 ## Documentation
 
 - [android/README.md](android/README.md) - Android app
+- [ios/README.md](ios/README.md) - iOS app
 - [docs/USAGE.md](docs/USAGE.md) - game data, controls and options
 - [docs/BUILD.md](docs/BUILD.md) - building from source
 - [docs/STATUS.md](docs/STATUS.md) - implementation status

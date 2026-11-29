@@ -2,6 +2,7 @@
 #include "game/pk_data.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
 
@@ -123,4 +124,12 @@ void pk_data_kingdom_name(int index, Uint16 *out, int cap)
     }
     out[n] = 0;
     SDL_free(p);
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_data(void)
+{
+    SDL_zeroa(g_tables);
+    SDL_zeroa(g_scratch);
+    SDL_zeroa(g_version);
 }

@@ -22,6 +22,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "core/pk_text.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_help.h"
@@ -179,6 +180,7 @@ static int s_defending; /* defence (see below): 1 message kept, 2 battle queued 
 
 /* the connection was lost: the pop-up waits for a free moment */
 static int s_lost;
+static int s_room_cur; /* the room chosen in the lobby list (case 2 below) */
 
 void pk_arena_go_offline(pk_game *g)
 {
@@ -489,26 +491,25 @@ void pk_mode_arena(pk_game *g)
     { /* the rooms of PhantomLink's Pocket Kingdom lobbies; kingdoms
        * only meet players of the same room */
         static const char *const k_room[2] = { "Scrimmage", "Ranked" };
-        static int cur;
         int i;
         for (i = 0; i < 2; i++) {
-            arena_line(g, k_room[i], 0x9c + i * 0x12, i == cur ? 0xFFFFFFu : 0xFFDC00u);
+            arena_line(g, k_room[i], 0x9c + i * 0x12, i == s_room_cur ? 0xFFFFFFu : 0xFFDC00u);
         }
         if (s_counter < 6) {
             break;
         }
         for (i = 0; i < 2; i++) { /* touch: a room */
             if (pk_tap(g, 0x10, 0x9c + i * 0x12 - 0xc, 0x90, 0x12)) {
-                cur = i;
+                s_room_cur = i;
                 g->key_code = PK_SC_5;
             }
         }
         if (g->key_code == PK_SC_UP || g->key_code == PK_SC_DOWN) {
             pk_audio_play_sfx(2);
-            cur ^= 1;
+            s_room_cur ^= 1;
         } else if (g->key_code == PK_SC_5) {
             pk_audio_play_sfx(0);
-            pk_online_set_room(k_room[cur]);
+            pk_online_set_room(k_room[s_room_cur]);
             pk_online_start(s_acc.host, s_acc.user, s_acc.pass, pk_identity_imei());
             s_state = 1;
         } else if (g->key_code == PK_SC_BACK) {
@@ -898,4 +899,27 @@ void pk_chat_update(pk_object *o, pk_game *g)
         pk_object_return(g, o);
         break;
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_arena(void)
+{
+    SDL_zero(s_acc);
+    s_keepalive = 0;
+    s_seq = 0;
+    s_state = 0;
+    s_counter = 0;
+    SDL_zeroa(s_inbox);
+    s_inbox_n = 0;
+    s_reading = 0;
+    s_defending = 0;
+    s_lost = 0;
+    s_room_cur = 0;
+    SDL_zeroa(s_attack);
+    s_defend_t = 0;
+    SDL_zero(s_chat);
+    SDL_zeroa(s_chat_text);
+    SDL_zeroa(g_rivals);
+    g_rival_count = 0;
+    g_rival_area = -1;
 }

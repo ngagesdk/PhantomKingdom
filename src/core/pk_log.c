@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
 #include <stdarg.h>
@@ -41,4 +42,10 @@ void pk_log(pk_log_level level, const char *fmt, ...)
         break;
     }
     SDL_LogMessage(SDL_LOG_CATEGORY_APPLICATION, prio, "%s", buf);
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_log(void)
+{
+    g_level = PK_LOG_INFO;
 }

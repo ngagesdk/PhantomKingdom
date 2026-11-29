@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
 
@@ -330,4 +331,13 @@ bool pk_fs_save_pref(const char *name, const void *data, size_t len)
     }
     SDL_RemovePath(path);
     return SDL_RenamePath(tmp, path);
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_fs(void)
+{
+    SDL_zeroa(g_data_dir);
+    SDL_zeroa(g_pref_dir);
+    SDL_zeroa(g_pref_override);
+    g_lang = PK_LANG_ENGLISH;
 }

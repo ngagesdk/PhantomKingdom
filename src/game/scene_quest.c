@@ -24,6 +24,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "game/pk_battle.h"
 #include "game/pk_help.h"
 #include "game/pk_rules.h"
@@ -418,4 +419,10 @@ void pk_quest_begin(pk_game *g, int area, int spot, int team)
         pk_object_call(g, root, pk_quest_update, 0, pk_kingdom_update, 1);
     }
     root->counter = 0;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_quest(void)
+{
+    SDL_zero(s_q);
 }

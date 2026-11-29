@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 #include "input/pk_haptics.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "input/pk_input.h"
+#include "platform/pk_host.h"
 
 #include <SDL3/SDL.h>
 
@@ -82,8 +84,9 @@ static void backend_play(pk_haptic kind)
 }
 
 #else
-/* Elsewhere: an SDL haptic device with rumble, strength (0..1) and length
- * (ms) per kind. */
+/* Elsewhere: the embedding app's feedback when it has set a hook
+ * (platform/pk_host.h; iOS: UIKit feedback generators, ios/), else an SDL
+ * haptic device with rumble, strength (0..1) and length (ms) per kind. */
 static const struct
 {
     float strength;
@@ -100,6 +103,10 @@ static bool backend_init(void)
 {
     SDL_HapticID *ids;
     int i, n = 0;
+    if (pk_host_get_haptic()) {
+        PK_INFO("haptics: feedback of the host app");
+        return true;
+    }
     if (!SDL_InitSubSystem(SDL_INIT_HAPTIC)) {
         PK_INFO("haptics: off (%s)", SDL_GetError());
         return false;
@@ -137,6 +144,11 @@ static void backend_quit(void)
 
 static void backend_play(pk_haptic kind)
 {
+    pk_host_haptic_fn host = pk_host_get_haptic();
+    if (host) {
+        host((int)kind);
+        return;
+    }
     if (s_haptic && (size_t)kind < SDL_arraysize(k_feel)) {
         SDL_PlayHapticRumble(s_haptic, k_feel[kind].strength, k_feel[kind].ms);
     }
@@ -185,4 +197,19 @@ void pk_haptics_play(pk_haptic kind)
         s_last_step = now;
     }
     backend_play(kind);
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_haptics(void)
+{
+    s_on = false;
+    s_last_step = 0;
+    s_logged_play = false;
+    s_logged_mouse = false;
+#ifdef SDL_PLATFORM_ANDROID
+    s_activity = NULL;
+    s_haptic_mid = NULL;
+#else
+    s_haptic = NULL;
+#endif
 }

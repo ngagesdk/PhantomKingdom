@@ -16,6 +16,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "game/pk_data.h"
 #include "game/pk_scenes.h"
 #include "game/pk_world.h"
@@ -472,4 +473,15 @@ void pk_help_render(pk_game *g)
         pk_gfx_text(HELP_FONT, 0x41, 0xc2, g->kingdom_name, 0, PK_ALIGN_CENTER);
         pk_gfx_text(HELP_FONT, 0x40, 0xc1, g->kingdom_name, 0xFFFFFFu, PK_ALIGN_CENTER);
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_help(void)
+{
+    SDL_zero(s_help);
+    SDL_zeroa(s_subst);
+    SDL_zeroa(s_popup_seen);
+    s_popup_loaded = false;
+    SDL_zeroa(s_opened);
+    s_opened_count = 0;
 }

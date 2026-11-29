@@ -18,6 +18,10 @@ downloaded and built automatically (FetchContent).
   libasound2-dev libpulse-dev`.
 - Android: a Gradle project in `android/` builds an APK from the same
   sources, see [android/README.md](../android/README.md).
+- iOS: an Xcode project in `ios/` builds the app; its first build phase
+  configures this CMake project for iOS (`CMAKE_SYSTEM_NAME=iOS`), which
+  then builds static libraries (`pkmain` is `src/main.c` built as
+  `pk_embedded_main()`), see [ios/README.md](../ios/README.md).
 
 ## Options
 
@@ -34,8 +38,12 @@ the executable, `assets/` and the license files into one folder.
 ## Continuous integration
 
 `.github/workflows/continuous-integration.yml` builds and tests Linux and
-Windows and builds the Android APKs; the packages and APKs are attached to
-each run as artifacts.
+Windows, builds the Android APKs, and builds and tests the iOS app in the
+simulator; the packages and APKs are attached to each run as artifacts.
+The Linux job also runs `tools/check_reset.py`, which checks that
+`pk_reset_all()` (`src/core/pk_reset.h`) resets every static and global
+variable of the engine, so the iOS app can start the game more than once
+in one process.
 
 ## Source layout
 
@@ -49,6 +57,7 @@ each run as artifacts.
     src/platform  window and presentation
     tests         unit tests (no game data needed)
     android       Android app (Gradle; SDL's Java activity + the CMake project)
+    ios           iOS app (Xcode, SwiftUI start screen + the CMake project)
     tools/re      reverse engineering scripts (work on your own copy)
     assets/fonts  the two built-in fonts as PNG atlases + BMFont .fnt files
     docs          documentation

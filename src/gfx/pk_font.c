@@ -2,6 +2,7 @@
 #include "gfx/pk_font.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
 
@@ -462,4 +463,10 @@ int pk_font_text_width(pk_font_id f, const Uint16 *s, int n)
         w += pk_font_glyph(f, s[i])->move;
     }
     return w;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_font(void)
+{
+    SDL_zeroa(g_faces);
 }

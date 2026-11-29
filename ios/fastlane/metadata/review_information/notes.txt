@@ -1,0 +1,7 @@
+PhantomKingdom is an open source reimplementation of the 2004 N-Gage game Pocket Kingdom (source: https://github.com/ngagesdk/PhantomKingdom). It ships without any game data and downloads none: players import the original game files from their own Pocket Kingdom game card, as a ZIP archive or a folder (Game tab, "ZIP archive" or "Folder"), or copy them into the app's folder in the Files app.
+
+Without game data the start screen works (status, server test, settings, save backup, log), but the game cannot be started; the play button stays disabled and explains why. We cannot provide the game files, as they are copyrighted by their owner; the app is meant only for people who own the original game card.
+
+Online play (N-Gage Arena in the game's title menu) connects to a PhantomLink server, a community replacement for the shut-down N-Gage Arena service. An account is created on the server on the first login with the user name and password entered in Settings. No account is needed for the rest of the app.
+
+The app has no ads, no tracking, no in-app purchases and no web content.

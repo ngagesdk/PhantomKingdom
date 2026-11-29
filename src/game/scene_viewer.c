@@ -11,6 +11,7 @@
  *   right soft, 7 back to the title
  * Built only with -DPK_ENABLE_ASSET_VIEWER=ON. */
 #include "audio/pk_audio.h"
+#include "core/pk_reset.h"
 #include "core/pk_text.h"
 #include "game/pk_data.h"
 #include "game/pk_scenes.h"
@@ -144,3 +145,11 @@ void pk_mode_viewer(pk_game *g)
 }
 
 #endif /* PK_ENABLE_ASSET_VIEWER */
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_viewer(void)
+{
+#ifdef PK_ENABLE_ASSET_VIEWER
+    SDL_zero(V);
+#endif
+}

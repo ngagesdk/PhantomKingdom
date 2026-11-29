@@ -18,7 +18,9 @@ working directory (`.`, `data/`, `mmc/system/apps/6rah/`, ...). Without a
 complete data set it shows which files are missing and exits.
 
 On Android the data goes into the app's folder, see
-[android/README.md](../android/README.md).
+[android/README.md](../android/README.md). On iOS it is imported on the
+start screen or copied into the app's folder with the Files app, see
+[ios/README.md](../ios/README.md).
 
 ## Save games
 
@@ -87,8 +89,9 @@ With touch input the phone gives a short vibration when the game takes a
 tap, a swipe step or a back gesture (long press, two-finger tap), so you
 know the touch counted; a tap that hits nothing gives none. On Android
 this is the system's touch feedback (it follows the "Touch feedback"
-setting). Mouse input never vibrates. `--no-haptics` turns it off (Android: start screen,
-Settings, "Vibrate on touch").
+setting); on iOS it is UIKit's haptic feedback (it follows the system's
+haptics setting). Mouse input never vibrates. `--no-haptics` turns it off
+(Android and iOS: start screen, Settings, "Vibrate on touch").
 
 ## Online
 

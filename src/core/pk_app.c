@@ -2,6 +2,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
 
@@ -116,4 +117,10 @@ bool pk_app_frame(Uint32 table, int index, pk_frame *out)
     out->ox = (Sint32)rd32(p + 16);
     out->oy = (Sint32)rd32(p + 20);
     return true;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_app(void)
+{
+    SDL_zero(P);
 }

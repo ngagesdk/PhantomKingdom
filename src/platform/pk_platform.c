@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "platform/pk_platform.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "core/pk_types.h"
 #include "gfx/pk_gfx.h"
 
@@ -115,4 +116,10 @@ void pk_platform_convert_event(SDL_Event *e)
     if (P.ren) {
         SDL_ConvertEventToRenderCoordinates(P.ren, e);
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_platform(void)
+{
+    SDL_zero(P);
 }

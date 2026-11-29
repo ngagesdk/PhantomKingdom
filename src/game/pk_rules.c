@@ -3,6 +3,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "game/pk_data.h"
 #include "game/pk_world.h"
 
@@ -573,4 +574,10 @@ void pk_heal_all(pk_game *g)
             pk_heal_unit(g, i);
         }
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_rules(void)
+{
+    SDL_zero(pk_r);
 }

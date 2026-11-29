@@ -3,6 +3,7 @@
 #include "core/pk_blowfish.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "engine/pk_game.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_data.h"
@@ -422,11 +423,12 @@ static bool load_phone_save(pk_game *g, const Uint8 *buf, size_t len)
 /* port, Debug builds only (CMake PK_DEBUG_UNLOCK_ARENA): N-Gage Arena is
  * unlocked without the progress the original asks for, to test online
  * play. Release builds keep the original rule below. */
+static bool s_debug_arena_logged;
+
 static bool debug_arena_unlocked(void)
 {
-    static bool logged;
-    if (!logged) {
-        logged = true;
+    if (!s_debug_arena_logged) {
+        s_debug_arena_logged = true;
         PK_INFO("debug build: N-Gage Arena unlocked (PK_DEBUG_UNLOCK_ARENA)");
     }
     return true;
@@ -494,4 +496,12 @@ bool pk_world_load(pk_game *g)
         }
     }
     return ok;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_world(void)
+{
+#ifdef PK_DEBUG_UNLOCK_ARENA
+    s_debug_arena_logged = false;
+#endif
 }

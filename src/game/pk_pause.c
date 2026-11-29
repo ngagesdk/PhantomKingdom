@@ -14,6 +14,7 @@
  * All texts come from the user's mestext and pausemess.dat. */
 #include "game/pk_pause.h"
 #include "audio/pk_audio.h"
+#include "core/pk_reset.h"
 #include "engine/pk_game.h"
 #include "engine/pk_object.h"
 #include "game/pk_data.h"
@@ -604,4 +605,10 @@ void pk_pause_render(pk_game *g)
         pk_objects_draw(g, g->render_pass);
         pk_drawq_render(&g->drawq, g->render_pass);
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_pause(void)
+{
+    SDL_zero(P);
 }

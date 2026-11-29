@@ -5,6 +5,11 @@
  * your own copy's \System\Apps\6RAH\ folder with --data, the PK_DATA
  * environment variable, or by placing the files next to the executable
  * (see docs/USAGE.md). */
+#ifdef PK_EMBEDDED_MAIN
+/* port: an app that embeds the game (iOS, ios/) owns the process and
+ * calls pk_embedded_main() itself, once per game (platform/pk_host.h) */
+#define SDL_MAIN_HANDLED
+#endif
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_net/SDL_net.h>
@@ -13,6 +18,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "core/pk_text.h"
 #include "engine/pk_game.h"
 #include "game/pk_arena_game.h"
@@ -27,6 +33,7 @@
 #include "net/pk_identity.h"
 #include "net/pk_online.h"
 #include "net/pk_snap.h"
+#include "platform/pk_host.h"
 #include "platform/pk_platform.h"
 
 #define PK_VERSION "0.1.0"
@@ -285,7 +292,11 @@ static void arena_test(const options *o)
     pk_online_stop();
 }
 
+#ifdef PK_EMBEDDED_MAIN
+int pk_embedded_main(int argc, char **argv)
+#else
 int main(int argc, char **argv)
+#endif
 {
     options opt;
     pk_game game;
@@ -296,6 +307,13 @@ int main(int argc, char **argv)
     static Uint32 smooth_frame[PK_SCREEN_W * PK_SCREEN_H];
     int ticks = 0;
 
+#ifdef PK_EMBEDDED_MAIN
+    /* every start after the first runs in the same process: the static
+     * state goes back to program start, and SDL starts without its own
+     * main() */
+    pk_reset_all();
+    SDL_SetMainReady();
+#endif
     if (!parse_args(argc, argv, &opt)) {
         return 1;
     }

@@ -1,0 +1,18 @@
+# fastlane deliver: uploads the App Store texts (metadata/) and screenshots
+# (screenshots/). Builds are uploaded from Xcode (Organizer) or with
+# "fastlane pilot"; see ../store/APP_STORE_CONNECT.md.
+#
+#   cd ios && fastlane deliver
+#
+# Sign in with an App Store Connect API key (recommended) or an Apple ID.
+platform("ios")
+metadata_path("./fastlane/metadata")
+screenshots_path("./fastlane/screenshots")
+skip_binary_upload(true)
+# the age rating, App Privacy and Game Center are set in App Store Connect
+skip_app_version_update(false)
+overwrite_screenshots(true)
+force(false)
+submit_for_review(false)
+automatic_release(false)
+precheck_include_in_app_purchases(false)

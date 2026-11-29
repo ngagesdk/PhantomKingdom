@@ -4,6 +4,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_data.h"
 #include "game/pk_help.h"
@@ -872,4 +873,10 @@ bool pk_game_tick(pk_game *g)
         break;
     }
     return drawn;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_game(void)
+{
+    SDL_zero(smooth);
 }

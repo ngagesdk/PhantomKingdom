@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "input/pk_input.h"
+#include "core/pk_reset.h"
 #include "input/pk_haptics.h"
 
 #define REPEAT_DELAY 4   /* logic frames (90 ms each) */
@@ -380,15 +381,16 @@ void pk_input_text_show(void)
     }
 }
 /* the typed text, with a word still being composed on the keyboard */
+static char s_text_shown[160];
+
 const char *pk_input_text(void)
 {
-    static char shown[160];
     if (!T.edit[0]) {
         return T.buf;
     }
-    SDL_strlcpy(shown, T.buf, sizeof(shown));
-    SDL_strlcat(shown, T.edit, sizeof(shown));
-    return shown;
+    SDL_strlcpy(s_text_shown, T.buf, sizeof(s_text_shown));
+    SDL_strlcat(s_text_shown, T.edit, sizeof(s_text_shown));
+    return s_text_shown;
 }
 
 void pk_input_text_append(const char *utf8)
@@ -589,4 +591,15 @@ bool pk_input_repeat(pk_key k)
         return true;
     }
     return f > REPEAT_DELAY && ((f - REPEAT_DELAY) % REPEAT_RATE) == 0;
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_input(void)
+{
+    SDL_zero(I);
+    SDL_zero(P);
+    SDL_zero(T);
+    s_focus_lost = false;
+    s_touch = false;
+    SDL_zeroa(s_text_shown);
 }

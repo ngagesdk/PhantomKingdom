@@ -1,0 +1,2 @@
+# fastlane: the app this folder belongs to (see ../store/APP_STORE_CONNECT.md)
+app_identifier("de.ngagesdk.phantomkingdom")

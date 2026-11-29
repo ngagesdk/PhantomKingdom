@@ -9,6 +9,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_battle_unit.h"
 #include "game/pk_data.h"
@@ -2326,4 +2327,15 @@ void pk_mode_result(pk_game *g)
         }
     }
     pk_game_set_phase(g, 1);
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_battle(void)
+{
+    SDL_zero(pk_b);
+    s_swipe_pan = 0;
+    s_trap_cnt = 0;
+    s_trap_phase = 0;
+    s_blast_x = 0;
+    SDL_zero(s_res);
 }

@@ -1,0 +1,139 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		018C01E88E9D0776E190958B = {isa = PBXBuildFile; fileRef = D02C2DEF1FC1E139BC7421B6; };
+		0CF40A2F09DCA2F54EC1CB29 = {isa = PBXBuildFile; fileRef = A437CEB1DD7EC9373A4EB468; };
+		315D322F059394E100E31B8E = {isa = PBXBuildFile; fileRef = 479496D9DD71FFB3BA56EEE2; };
+		5D68EFB989E1FDCA56A54B2F = {isa = PBXBuildFile; fileRef = DCA49FFDAB97AD2FB43DA1CF; };
+		60FE773D03FD890BA9FB9859 = {isa = PBXBuildFile; fileRef = B2D199A446AEC9D90297EE50; };
+		6C881B0757BE5ED24FB8F029 = {isa = PBXBuildFile; fileRef = 5FD412D2AAA30E7578DA0ECB; };
+		6FC6A946874A918575E54102 = {isa = PBXBuildFile; fileRef = 7B90658D3FBFAD61B82E65D0; };
+		7AEB1A9F6C140D447B8CA7FE = {isa = PBXBuildFile; fileRef = 1564EB2EAFA031721C2527CA; };
+		7B4F83294C19EA3247361766 = {isa = PBXBuildFile; fileRef = 34466A78C6540AD21AB52567; };
+		8421D39613D13C56B017C778 = {isa = PBXBuildFile; fileRef = AA4E12289EF171FEEDF9E040; };
+		8AA070D2CEE308D55230572E = {isa = PBXBuildFile; fileRef = 634C49DC562F171AB336BFCE; };
+		8BFD48A684EE85A3D3EDCEBB = {isa = PBXBuildFile; fileRef = CF0799E46EECCB64DF0765CC; };
+		8C6AFD2901B0171DFD2F5A5C = {isa = PBXBuildFile; fileRef = 00A6A5C88BB074F0C717323B; };
+		91EF8BC8B4ECB0FAC09EE401 = {isa = PBXBuildFile; fileRef = 3F445B0EA456394BCA7B6286; };
+		A68144110FBEBF966B0D891D = {isa = PBXBuildFile; fileRef = C6AA674215BB6327F89C4A12; };
+		ADA353C65B2123A4ED7F7DD0 = {isa = PBXBuildFile; fileRef = 243FA3637626871BAD8BD678; };
+		B0D1DE9832B9A86E55DB39FD = {isa = PBXBuildFile; fileRef = 653AA42FD7BDF42B8E11BA1F; };
+		C1563943EB17673ECDCD5854 = {isa = PBXBuildFile; fileRef = 6FB53DAD217FFDE9058FE1E5; };
+		C6DD67F21613211C8F03C6A4 = {isa = PBXBuildFile; fileRef = 0FEFB6E89CA792B2E78E3762; };
+		C94B701A1E83420216DE7C5D = {isa = PBXBuildFile; fileRef = DE08766023FA08D0BEFBD1D2; };
+		D1F58B0D601B796E7CB21FED = {isa = PBXBuildFile; fileRef = 241D6DFD44118A783C09253B; };
+		E482FDCFF2E7581CE82604DA = {isa = PBXBuildFile; fileRef = C28A658E4DA667B95266ACFE; };
+		E57A361A9C8533225E99D518 = {isa = PBXBuildFile; fileRef = 0E72CD6AB6C4B1A5F6834123; };
+		E9BC5107BB0F7D2271956BA9 = {isa = PBXBuildFile; fileRef = DDED8A86E71793DFD91A93A4; };
+		EA59A4DADB674B0FA75CADC6 = {isa = PBXBuildFile; fileRef = 1971C8663C87684D7A3D39B8; };
+		F398BB27EB6C1B49E11DDEDC = {isa = PBXBuildFile; fileRef = 4FD5F92879689ACA76FF2BFA; };
+		F7D20B0010CC9BB136D563CB = {isa = PBXBuildFile; fileRef = 725E8336329825CA18F8C123; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A62837F87C260EFB1DDB5E88 = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = ACC9652797AB670E77D9DAEA; remoteInfo = PhantomKingdom; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00A6A5C88BB074F0C717323B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppLog.swift; path = AppLog.swift; sourceTree = "<group>"; };
+		0E72CD6AB6C4B1A5F6834123 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GameHost.swift; path = GameHost.swift; sourceTree = "<group>"; };
+		0FEFB6E89CA792B2E78E3762 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GameDataTests.swift; path = GameDataTests.swift; sourceTree = "<group>"; };
+		134F44C4062747A799ABD4EF = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = "build-engine.sh"; path = "scripts/build-engine.sh"; sourceTree = SOURCE_ROOT; };
+		1564EB2EAFA031721C2527CA = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Assets.xcassets; sourceTree = "<group>"; };
+		1971C8663C87684D7A3D39B8 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Components.swift; path = Components.swift; sourceTree = "<group>"; };
+		241D6DFD44118A783C09253B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ZipArchiveTests.swift; path = ZipArchiveTests.swift; sourceTree = "<group>"; };
+		243FA3637626871BAD8BD678 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SaveTests.swift; path = SaveTests.swift; sourceTree = "<group>"; };
+		34466A78C6540AD21AB52567 = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		3F445B0EA456394BCA7B6286 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ServerCheck.swift; path = ServerCheck.swift; sourceTree = "<group>"; };
+		479496D9DD71FFB3BA56EEE2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GameLauncher.swift; path = GameLauncher.swift; sourceTree = "<group>"; };
+		4FD5F92879689ACA76FF2BFA = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsAndLauncherTests.swift; path = SettingsAndLauncherTests.swift; sourceTree = "<group>"; };
+		5FD412D2AAA30E7578DA0ECB = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PhantomKingdomApp.swift; path = PhantomKingdomApp.swift; sourceTree = "<group>"; };
+		634C49DC562F171AB336BFCE = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PhoneSave.swift; path = PhoneSave.swift; sourceTree = "<group>"; };
+		653AA42FD7BDF42B8E11BA1F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		6FB53DAD217FFDE9058FE1E5 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SaveArchive.swift; path = SaveArchive.swift; sourceTree = "<group>"; };
+		725E8336329825CA18F8C123 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GameData.swift; path = GameData.swift; sourceTree = "<group>"; };
+		7B90658D3FBFAD61B82E65D0 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Settings.swift; path = Settings.swift; sourceTree = "<group>"; };
+		9EA15AC96EA34B13D2896D15 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = PhantomKingdom.entitlements; path = PhantomKingdom.entitlements; sourceTree = "<group>"; };
+		A437CEB1DD7EC9373A4EB468 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RootView.swift; path = RootView.swift; sourceTree = "<group>"; };
+		AA4E12289EF171FEEDF9E040 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SaveBackup.swift; path = SaveBackup.swift; sourceTree = "<group>"; };
+		B2D199A446AEC9D90297EE50 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = Theme.swift; sourceTree = "<group>"; };
+		C28A658E4DA667B95266ACFE = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LogView.swift; path = LogView.swift; sourceTree = "<group>"; };
+		C6AA674215BB6327F89C4A12 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeView.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		CF0799E46EECCB64DF0765CC = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppPaths.swift; path = AppPaths.swift; sourceTree = "<group>"; };
+		D02C2DEF1FC1E139BC7421B6 = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../assets; sourceTree = SOURCE_ROOT; };
+		D5400806AFA697D620185B72 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PhantomKingdomTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D64D1958327D8B2DA87A721C = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = README.md; path = README.md; sourceTree = SOURCE_ROOT; };
+		DCA49FFDAB97AD2FB43DA1CF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ZipDocument.swift; path = ZipDocument.swift; sourceTree = "<group>"; };
+		DDED8A86E71793DFD91A93A4 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ZipArchive.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
+		DE08766023FA08D0BEFBD1D2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GameCenter.swift; path = GameCenter.swift; sourceTree = "<group>"; };
+		E6A0CB2B9CFEE5AFC2A983DA = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Info.plist; sourceTree = "<group>"; };
+		EF3FF1F9BA08CE3C964D50DE = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "PhantomKingdom-Bridging-Header.h"; path = "PhantomKingdom-Bridging-Header.h"; sourceTree = "<group>"; };
+		F91288DB192297DC903FE08C = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhantomKingdom.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		11B8D842245AF4246ABA882C = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A15EB3B78C5B02D887B5EE33 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		18887A902C54DF73936D5C9F = {isa = PBXGroup; children = (00A6A5C88BB074F0C717323B, CF0799E46EECCB64DF0765CC, DE08766023FA08D0BEFBD1D2, 725E8336329825CA18F8C123, 0E72CD6AB6C4B1A5F6834123, 479496D9DD71FFB3BA56EEE2, 634C49DC562F171AB336BFCE, 6FB53DAD217FFDE9058FE1E5, AA4E12289EF171FEEDF9E040, 3F445B0EA456394BCA7B6286, 7B90658D3FBFAD61B82E65D0, DDED8A86E71793DFD91A93A4); path = Model; sourceTree = "<group>"; };
+		1D5F545FBA1B7116946BB4C6 = {isa = PBXGroup; children = (F91288DB192297DC903FE08C, D5400806AFA697D620185B72); name = Products; sourceTree = "<group>"; };
+		4EAE695AD1F489F78EA3E1C6 = {isa = PBXGroup; children = (D36540CDAA07DF7F5828251E, A917D4D14E1517E067A3727C, F8E5DABC392B76137226BF97, 1D5F545FBA1B7116946BB4C6); sourceTree = "<group>"; };
+		A917D4D14E1517E067A3727C = {isa = PBXGroup; children = (0FEFB6E89CA792B2E78E3762, 243FA3637626871BAD8BD678, 4FD5F92879689ACA76FF2BFA, 241D6DFD44118A783C09253B); path = PhantomKingdomTests; sourceTree = "<group>"; };
+		D36540CDAA07DF7F5828251E = {isa = PBXGroup; children = (5FD412D2AAA30E7578DA0ECB, 18887A902C54DF73936D5C9F, E173F4DEEB8C6AAB69754DAB, 1564EB2EAFA031721C2527CA, E6A0CB2B9CFEE5AFC2A983DA, 34466A78C6540AD21AB52567, 9EA15AC96EA34B13D2896D15, EF3FF1F9BA08CE3C964D50DE); path = PhantomKingdom; sourceTree = "<group>"; };
+		E173F4DEEB8C6AAB69754DAB = {isa = PBXGroup; children = (1971C8663C87684D7A3D39B8, C6AA674215BB6327F89C4A12, C28A658E4DA667B95266ACFE, A437CEB1DD7EC9373A4EB468, 653AA42FD7BDF42B8E11BA1F, B2D199A446AEC9D90297EE50, DCA49FFDAB97AD2FB43DA1CF); path = UI; sourceTree = "<group>"; };
+		F8E5DABC392B76137226BF97 = {isa = PBXGroup; children = (134F44C4062747A799ABD4EF, D02C2DEF1FC1E139BC7421B6, D64D1958327D8B2DA87A721C); name = "Engine and resources"; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		ACC9652797AB670E77D9DAEA = {isa = PBXNativeTarget; buildConfigurationList = 6806CF7B08C9A4DEF250C948; buildPhases = (F46402E26A2B7F7B17EFBD84, D161C208462E898C045A57EA, 11B8D842245AF4246ABA882C, CFB5C983B9375CEDE23D9600); buildRules = (); dependencies = (); name = PhantomKingdom; productName = PhantomKingdom; productReference = F91288DB192297DC903FE08C; productType = "com.apple.product-type.application"; };
+		F8B5E1CE71E4B6834D8C227D = {isa = PBXNativeTarget; buildConfigurationList = DC42CE0057F5084305D8041D; buildPhases = (C119658FBBF704E08864CF63, A15EB3B78C5B02D887B5EE33, E5CF6FA457866F536BAFF39B); buildRules = (); dependencies = (C6B50C950E43B6F6892BA343); name = PhantomKingdomTests; productName = PhantomKingdomTests; productReference = D5400806AFA697D620185B72; productType = "com.apple.product-type.bundle.unit-test"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {ACC9652797AB670E77D9DAEA = {CreatedOnToolsVersion = 16.0; }; F8B5E1CE71E4B6834D8C227D = {CreatedOnToolsVersion = 16.0; TestTargetID = ACC9652797AB670E77D9DAEA; }; }; }; buildConfigurationList = 610C0F6456B4483D4288A127; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = 4EAE695AD1F489F78EA3E1C6; productRefGroup = 1D5F545FBA1B7116946BB4C6; projectDirPath = ""; projectRoot = ""; targets = (ACC9652797AB670E77D9DAEA, F8B5E1CE71E4B6834D8C227D, ); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CFB5C983B9375CEDE23D9600 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (7AEB1A9F6C140D447B8CA7FE, 018C01E88E9D0776E190958B, 7B4F83294C19EA3247361766); runOnlyForDeploymentPostprocessing = 0; };
+		E5CF6FA457866F536BAFF39B = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		F46402E26A2B7F7B17EFBD84 = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputFileListPaths = (); inputPaths = (); name = "Build engine (CMake)"; outputFileListPaths = (); outputPaths = ("$(PK_ENGINE_LIB_DIR)/libpkmain.a", "$(PK_ENGINE_LIB_DIR)/libpkcore.a", "$(PK_ENGINE_LIB_DIR)/libSDL3.a", "$(PK_ENGINE_LIB_DIR)/libSDL3_net.a"); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "/bin/sh \"$SRCROOT/scripts/build-engine.sh\"\n"; showEnvVarsInLog = 0; };
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C119658FBBF704E08864CF63 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C6DD67F21613211C8F03C6A4, ADA353C65B2123A4ED7F7DD0, F398BB27EB6C1B49E11DDEDC, D1F58B0D601B796E7CB21FED); runOnlyForDeploymentPostprocessing = 0; };
+		D161C208462E898C045A57EA = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (8C6AFD2901B0171DFD2F5A5C, 8BFD48A684EE85A3D3EDCEBB, C94B701A1E83420216DE7C5D, F7D20B0010CC9BB136D563CB, E57A361A9C8533225E99D518, 315D322F059394E100E31B8E, 8AA070D2CEE308D55230572E, C1563943EB17673ECDCD5854, 8421D39613D13C56B017C778, 91EF8BC8B4ECB0FAC09EE401, 6FC6A946874A918575E54102, E9BC5107BB0F7D2271956BA9, 6C881B0757BE5ED24FB8F029, EA59A4DADB674B0FA75CADC6, A68144110FBEBF966B0D891D, E482FDCFF2E7581CE82604DA, 0CF40A2F09DCA2F54EC1CB29, B0D1DE9832B9A86E55DB39FD, 60FE773D03FD890BA9FB9859, 5D68EFB989E1FDCA56A54B2F); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C6B50C950E43B6F6892BA343 = {isa = PBXTargetDependency; target = ACC9652797AB670E77D9DAEA; targetProxy = A62837F87C260EFB1DDB5E88; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		022C7ABCA6B03E59F613F2D0 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_ENTITLEMENTS = PhantomKingdom/PhantomKingdom.entitlements; CODE_SIGN_STYLE = Automatic; DEAD_CODE_STRIPPING = YES; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = PhantomKingdom/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(PK_ENGINE_LIB_DIR)", ); OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-lpkmain", "-lpkcore", "-lSDL3_net", "-lSDL3", "-lz", "-framework", AVFoundation, "-framework", AudioToolbox, "-framework", CoreAudio, "-framework", CoreGraphics, "-framework", CoreHaptics, "-framework", CoreMotion, "-framework", CoreVideo, "-framework", Foundation, "-framework", GameController, "-framework", Metal, "-framework", QuartzCore, "-framework", UIKit, "-framework", UniformTypeIdentifiers, ); PK_ENGINE_LIB_DIR = "$(TARGET_TEMP_DIR)/engine/lib-$(PLATFORM_NAME)"; PK_GAME_CENTER = NO; PRODUCT_BUNDLE_IDENTIFIER = de.ngagesdk.phantomkingdom; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO; SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO; SWIFT_OBJC_BRIDGING_HEADER = "PhantomKingdom/PhantomKingdom-Bridging-Header.h"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		0B8264F6AEF84BD48D5D0D4A = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; COPY_PHASE_STRIP = NO; CURRENT_PROJECT_VERSION = 1; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; ENABLE_NS_ASSERTIONS = NO; ENABLE_STRICT_OBJC_MSGSEND = YES; ENABLE_USER_SCRIPT_SANDBOXING = NO; GCC_C_LANGUAGE_STANDARD = gnu11; GCC_NO_COMMON_BLOCKS = YES; HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../src", ); IPHONEOS_DEPLOYMENT_TARGET = 16.0; MARKETING_VERSION = 1.5.0; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = 5.0; VALIDATE_PRODUCT = YES; }; name = Release; };
+		A7C21F327594A43F42A81642 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; COPY_PHASE_STRIP = NO; CURRENT_PROJECT_VERSION = 1; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_STRICT_OBJC_MSGSEND = YES; ENABLE_TESTABILITY = YES; ENABLE_USER_SCRIPT_SANDBOXING = NO; GCC_C_LANGUAGE_STANDARD = gnu11; GCC_NO_COMMON_BLOCKS = YES; GCC_OPTIMIZATION_LEVEL = 0; GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1", "$(inherited)", ); HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/../src", ); IPHONEOS_DEPLOYMENT_TARGET = 16.0; MARKETING_VERSION = 1.5.0; ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; }; name = Debug; };
+		CCA40DA594FFD64D26FECDDA = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = YES; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = de.ngagesdk.phantomkingdom.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = "1,2"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PhantomKingdom.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PhantomKingdom"; }; name = Debug; };
+		F2EA358B89649F5E1AE15B9D = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = YES; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = de.ngagesdk.phantomkingdom.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = "1,2"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PhantomKingdom.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PhantomKingdom"; }; name = Release; };
+		F9690D919C16D4863E64185A = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_ENTITLEMENTS = PhantomKingdom/PhantomKingdom.entitlements; CODE_SIGN_STYLE = Automatic; DEAD_CODE_STRIPPING = YES; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = PhantomKingdom/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(PK_ENGINE_LIB_DIR)", ); OTHER_LDFLAGS = ("$(inherited)", "-ObjC", "-lpkmain", "-lpkcore", "-lSDL3_net", "-lSDL3", "-lz", "-framework", AVFoundation, "-framework", AudioToolbox, "-framework", CoreAudio, "-framework", CoreGraphics, "-framework", CoreHaptics, "-framework", CoreMotion, "-framework", CoreVideo, "-framework", Foundation, "-framework", GameController, "-framework", Metal, "-framework", QuartzCore, "-framework", UIKit, "-framework", UniformTypeIdentifiers, ); PK_ENGINE_LIB_DIR = "$(TARGET_TEMP_DIR)/engine/lib-$(PLATFORM_NAME)"; PK_GAME_CENTER = NO; PRODUCT_BUNDLE_IDENTIFIER = de.ngagesdk.phantomkingdom; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO; SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO; SWIFT_OBJC_BRIDGING_HEADER = "PhantomKingdom/PhantomKingdom-Bridging-Header.h"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		610C0F6456B4483D4288A127 = {isa = XCConfigurationList; buildConfigurations = (A7C21F327594A43F42A81642, 0B8264F6AEF84BD48D5D0D4A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		6806CF7B08C9A4DEF250C948 = {isa = XCConfigurationList; buildConfigurations = (F9690D919C16D4863E64185A, 022C7ABCA6B03E59F613F2D0); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		DC42CE0057F5084305D8041D = {isa = XCConfigurationList; buildConfigurations = (CCA40DA594FFD64D26FECDDA, F2EA358B89649F5E1AE15B9D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595;
+}

@@ -38,6 +38,15 @@ else()
         set(SDL_SHARED OFF CACHE BOOL "" FORCE)
         set(SDL_STATIC ON  CACHE BOOL "" FORCE)
     endif()
+    if(IOS)
+        # The iOS app (ios/) needs neither the camera nor Bluetooth
+        # controllers through HIDAPI (no privacy prompts for them); game
+        # controllers still work through Apple's GameController framework.
+        # Rendering is Metal.
+        set(SDL_CAMERA   OFF CACHE BOOL "" FORCE)
+        set(SDL_HIDAPI   OFF CACHE BOOL "" FORCE)
+        set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
+    endif()
     set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
     set(SDL_TESTS OFF CACHE BOOL "" FORCE)
     set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -69,6 +78,7 @@ set(PK_CORE_SOURCES
     src/core/pk_text.c
     src/core/pk_rand.c
     src/core/pk_app.c
+    src/core/pk_reset.c
     src/gfx/pk_mbm.c
     src/gfx/pk_gfx.c
     src/gfx/pk_font.c
@@ -108,6 +118,7 @@ set(PK_CORE_SOURCES
     src/net/pk_arena.c
     src/platform/pk_platform.c
     src/platform/pk_play_games.c
+    src/platform/pk_host.c
 )
 
 add_library(pkcore STATIC ${PK_CORE_SOURCES})
@@ -139,6 +150,18 @@ endif()
 
 if(WIN32)
     target_link_libraries(pkcore PUBLIC bcrypt)
+endif()
+
+if(IOS)
+    # The iOS app (ios/) owns the process and starts the game itself: it
+    # links pkmain (main.c as pk_embedded_main(), PK_EMBEDDED_MAIN), pkcore,
+    # SDL3 and SDL3_net as static libraries (ios/scripts/build-engine.sh).
+    # The font files are copied into the app bundle by the Xcode project.
+    add_library(pkmain STATIC src/main.c)
+    target_compile_definitions(pkmain PRIVATE PK_EMBEDDED_MAIN=1)
+    target_link_libraries(pkmain PRIVATE pkcore)
+    pk_set_c99(pkmain)
+    return()
 endif()
 
 if(ANDROID)

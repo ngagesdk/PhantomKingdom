@@ -14,6 +14,7 @@
 #include "core/pk_app.h"
 #include "core/pk_fs.h"
 #include "core/pk_log.h"
+#include "core/pk_reset.h"
 #include "core/pk_text.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_battle.h"
@@ -2504,4 +2505,16 @@ void pk_map_update(pk_object *o, pk_game *g)
     default:
         break;
     }
+}
+
+/* port: static state back to program start (core/pk_reset.h) */
+void pk_reset_scene_map(void)
+{
+    SDL_zero(s_srch);
+    SDL_zeroa(s_rtab);
+    SDL_zeroa(s_rival_name);
+    s_announced = -1;
+    s_target_type = 0;
+    s_target_idx = 0;
+    s_scout = 0;
 }

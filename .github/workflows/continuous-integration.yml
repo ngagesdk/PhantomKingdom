@@ -34,6 +34,8 @@ jobs:
         run: cmake --build build
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Engine state reset (iOS restarts)
+        run: python3 tools/check_reset.py build/libpkcore.a
       - name: Package
         run: cmake --install build --prefix dist/PocketKingdom
       - uses: actions/upload-artifact@v7
@@ -108,6 +110,31 @@ jobs:
           name: pocketkingdom-android
           path: dist/*.apk
           if-no-files-found: error
+
+  # iOS app: unit tests in the simulator and an unsigned device build
+  # (no signing secrets and no Game Center in CI). The Xcode project builds
+  # the engine with CMake in its first build phase.
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
+          echo "PK_SIM_UDID=$udid" >> "$GITHUB_ENV"
+          echo "simulator $udid"
+      - name: Test
+        working-directory: ios
+        run: |
+          xcodebuild -project PhantomKingdom.xcodeproj -scheme PhantomKingdom \
+            -destination "id=$PK_SIM_UDID" -configuration Debug \
+            PK_GAME_CENTER=NO CODE_SIGNING_ALLOWED=NO test
+      - name: Device build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project PhantomKingdom.xcodeproj -scheme PhantomKingdom \
+            -destination 'generic/platform=iOS' -configuration Release \
+            PK_GAME_CENTER=NO CODE_SIGNING_ALLOWED=NO build
 
   # Rolling pre-release with the APK of the latest build of main. Published
   # only when all builds and tests pass; the desktop packages stay workflow

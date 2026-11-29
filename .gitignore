@@ -6,6 +6,9 @@ compile_commands.json
 
 # IDE and editor state
 .vs/
+xcuserdata/
+*.xcuserstate
+DerivedData/
 .idea/
 .vscode/
 *.user
