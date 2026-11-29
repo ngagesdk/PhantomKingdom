@@ -91,6 +91,25 @@ its `101fd3dd.ini` and the phone's IMEI), and **Export for N-Gage** writes
 with the system file pickers. A restore is written to a journal first and
 completed before the next game start if it was interrupted.
 
+## Cloud save
+
+**Settings > Cloud save > Sync with iCloud** (off by default) keeps the save
+and the N-Gage ID in iCloud key-value storage, so another iPhone or iPad with
+the same Apple Account, or a new installation, continues the same kingdom with
+the same Arena identity. Arena credentials, settings and game data are not
+synced. The rules are the Android app's (see
+[android/README.md](../android/README.md)): the start screen syncs when it
+opens or comes back, when a game ends, before a game starts, when another
+device changed the iCloud copy, and with **Sync now**, never while the game
+runs. When only one side changed since the last sync it wins; when both
+changed, the app asks which kingdom to keep. A replaced save of this device is
+kept in `PhantomKingdom-state/save-before-cloud.zip`.
+
+The app needs the iCloud capability with **Key-value storage** (entitlement
+`com.apple.developer.ubiquity-kvstore-identifier` in
+`PhantomKingdom.entitlements`). With automatic signing, check under Signing &
+Capabilities that iCloud shows Key-value storage for your team.
+
 ## Controls
 
 Touch: tap a menu entry, list row or button to choose it, swipe to scroll,
@@ -122,8 +141,8 @@ From the command line:
 Debug builds unlock the N-Gage Arena entry without the progress the
 original asks for (`PK_DEBUG_UNLOCK_ARENA`), like the Android debug APK.
 The unit tests (`PhantomKingdomTests`) cover the ZIP reader, game data
-import, save backups (with the Android app's test vectors), settings and
-the game's command line.
+import, save backups (with the Android app's test vectors), cloud save,
+settings and the game's command line.
 
 ## Game Center
 
@@ -195,7 +214,7 @@ Game Center setup, upload and updates. Prepared for it:
 | Folder or file | Content |
 |---|---|
 | `PhantomKingdom.xcodeproj` | Xcode project: app and unit tests |
-| `PhantomKingdom/Model/` | import (`GameData`, `ZipArchive`), settings, server test, log, save backups, game start (`GameLauncher`, `GameHost`), Game Center |
+| `PhantomKingdom/Model/` | import (`GameData`, `ZipArchive`), settings, server test, log, save backups, cloud save (`CloudSave`), game start (`GameLauncher`, `GameHost`), Game Center |
 | `PhantomKingdom/UI/` | start screen user interface |
 | `PhantomKingdom/Assets.xcassets` | icon, logo, colours |
 | `PhantomKingdomTests/` | unit tests |

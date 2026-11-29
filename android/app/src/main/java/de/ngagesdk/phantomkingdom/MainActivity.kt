@@ -47,7 +47,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import de.ngagesdk.phantomkingdom.ui.HomeScreen
@@ -77,6 +80,12 @@ class MainActivity : ComponentActivity() {
     private var exportPhoneDialog by mutableStateOf(false)
     /** The game's IMEI from identity.cfg; read again when the screen comes back. */
     private var imei by mutableStateOf<String?>(null)
+    /** Cloud save: both sides changed, waiting for the player's choice. */
+    private var cloudConflict by mutableStateOf<CloudSync.Result.Conflict?>(null)
+    /** What to do once the conflict is answered (start the game). */
+    private var afterCloud: (() -> Unit)? = null
+    private var cloudStatus by mutableStateOf<String?>(null)
+    private var busyRetried = false
 
     private val exportSave = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) manageSave("Save exported.") { SaveBackup.export(applicationContext, uri) }
@@ -136,6 +145,9 @@ class MainActivity : ComponentActivity() {
         // may have been copied over USB meanwhile.
         imei = Identity.imei(this)
         GameData.refresh(this)
+        // Back from the game, or the app was opened: bring the cloud save up to date.
+        busyRetried = false
+        cloudSync(interactive = false)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -228,7 +240,12 @@ class MainActivity : ComponentActivity() {
                     settings, imei, versionName(), onChange = ::updateSettings,
                     onExportSave = { openSavePicker(false) }, onRestoreSave = { confirmRestore = true },
                     onExportPhone = { exportPhoneDialog = true },
-                    saveBusy = saveBusy, contentPadding = padding,
+                    saveBusy = saveBusy,
+                    cloudAvailable = PlayGamesBridge.cloudSupported(),
+                    cloudStatus = cloudStatus ?: lastSyncText(),
+                    onCloudSave = ::setCloudSave,
+                    onCloudSyncNow = { cloudSync(interactive = true) },
+                    contentPadding = padding,
                 )
             }
         }
@@ -303,6 +320,27 @@ class MainActivity : ComponentActivity() {
                 },
                 confirmButton = { TextButton(onClick = ::importPhoneSave, enabled = !saveBusy) { Text("Import") } },
                 dismissButton = { TextButton(onClick = { phoneSave = null; phoneImei = ""; phoneError = null }, enabled = !saveBusy) { Text("Cancel") } },
+            )
+        }
+        cloudConflict?.let { c ->
+            AlertDialog(
+                onDismissRequest = { cloudConflict = null; continueAfterCloud() },
+                title = { Text("Which save do you want to keep?") },
+                text = {
+                    Text(
+                        "This phone and your cloud save both changed since the last sync.\n\n" +
+                            "This phone: ${describe(c.local)}\n\nCloud: ${describe(c.cloud)}\n\n" +
+                            "The other save is replaced, together with its N-Gage ID. A replaced save of this phone " +
+                            "is kept as a backup on the phone.",
+                    )
+                },
+                confirmButton = {
+                    androidx.compose.foundation.layout.Row {
+                        TextButton(onClick = { resolveCloud(keepLocal = false) }) { Text("Use cloud") }
+                        TextButton(onClick = { resolveCloud(keepLocal = true) }) { Text("Keep this phone's") }
+                    }
+                },
+                dismissButton = { TextButton(onClick = { cloudConflict = null; continueAfterCloud() }) { Text("Not now") } },
             )
         }
         if (confirmRemove) {
@@ -488,12 +526,116 @@ class MainActivity : ComponentActivity() {
             manageSave("Interrupted save restore completed. Start the game again.") { SaveBackup.recover(applicationContext) }
             return
         }
+        // The cloud save first, so the game starts from the newest kingdom.
+        cloudSync(interactive = false) { launchGame(settings) }
+    }
+
+    private fun launchGame(settings: AppSettings) {
         when (val r = GameLauncher.launch(this, settings)) {
             GameLauncher.Result.Started -> Unit
             GameLauncher.Result.NoData -> message = "Import the game data first."
             is GameLauncher.Result.Failed -> message = r.message
         }
     }
+
+    /* ---- cloud save (CloudSave.kt) ---- */
+
+    private fun setCloudSave(on: Boolean) {
+        updateSettings { it.copy(cloudSave = on) }
+        if (on) {
+            cloudSync(interactive = true)
+        } else {
+            CloudSync.forget(applicationContext)
+            cloudStatus = null
+        }
+    }
+
+    /** Syncs when cloud save is on; then runs `then` (unless the player must choose first). */
+    private fun cloudSync(interactive: Boolean, then: (() -> Unit)? = null) {
+        if (!store.settings.value.cloudSave || !PlayGamesBridge.cloudSupported()) {
+            then?.invoke()
+            return
+        }
+        if (saveBusy) {
+            if (then != null) message = "Wait for the cloud save to finish."
+            return
+        }
+        saveBusy = true
+        lifecycleScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { CloudSync.sync(this@MainActivity, interactive) }
+            } finally {
+                saveBusy = false
+            }
+            onCloudResult(result, interactive, then)
+        }
+    }
+
+    private fun resolveCloud(keepLocal: Boolean) {
+        cloudConflict = null
+        if (saveBusy) return
+        saveBusy = true
+        lifecycleScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { CloudSync.keep(this@MainActivity, keepLocal) }
+            } finally {
+                saveBusy = false
+            }
+            onCloudResult(result, true, afterCloud)
+            afterCloud = null
+        }
+    }
+
+    private fun continueAfterCloud() {
+        val then = afterCloud
+        afterCloud = null
+        then?.invoke()
+    }
+
+    private fun onCloudResult(result: CloudSync.Result, interactive: Boolean, then: (() -> Unit)?) {
+        when (result) {
+            is CloudSync.Result.Conflict -> {
+                cloudConflict = result
+                afterCloud = then
+                return
+            }
+            CloudSync.Result.Downloaded -> {
+                imei = Identity.imei(this)
+                message = "Cloud save restored."
+                cloudStatus = null
+            }
+            CloudSync.Result.Uploaded, CloudSync.Result.InSync -> cloudStatus = null
+            CloudSync.Result.NotSignedIn -> {
+                cloudStatus = "Not signed in to Play Games."
+                if (interactive) message = "Sign in to Play Games to use cloud save."
+            }
+            CloudSync.Result.Busy -> {
+                cloudStatus = "Waiting: the game is still running."
+                // The game's process may still be closing: one more try shortly.
+                if (then == null && !busyRetried) {
+                    busyRetried = true
+                    lifecycleScope.launch { delay(3000); cloudSync(interactive = false) }
+                }
+            }
+            is CloudSync.Result.Failed -> {
+                cloudStatus = "Last attempt failed: ${result.message}"
+                if (interactive || then != null) message = "Cloud save: ${result.message}"
+            }
+            CloudSync.Result.Disabled -> Unit
+        }
+        then?.invoke()
+    }
+
+    private fun lastSyncText(): String? {
+        val t = CloudSync.lastSync(this)
+        return if (t == 0L) "Not synced yet." else "Last synced ${formatTime(t)}."
+    }
+
+    private fun describe(s: SaveSummary): String =
+        "${s.name.ifBlank { "Kingdom" }}, ${s.points} points, ${s.loot} loot, saved ${formatTime(s.modified)}"
+
+    private fun formatTime(ms: Long): String =
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ms))
 
     private fun shareLog() {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")

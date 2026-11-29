@@ -15,6 +15,8 @@ server. This policy explains what data the app handles on iPhone and iPad.
 - The current version does not use Game Center. When a later version
   adds it, Apple handles your Game Center profile, achievements and
   leaderboard scores; see "Game Center" below.
+- Only if you turn on cloud save, your save and N-Gage ID are stored in
+  your iCloud account; see "Cloud save" below.
 
 ## Data the app sends to the server you choose
 
@@ -43,6 +45,16 @@ wins) to Game Center. Other players may see leaderboard entries. Apple
 handles this data under its privacy policy
 (https://www.apple.com/legal/privacy/) and your Game Center settings.
 Ranked results are not recorded when you are not signed in.
+
+## Cloud save
+
+Cloud save is off unless you turn it on in Settings. When it is on, the app
+stores your save and your N-Gage ID in your iCloud account (iCloud
+key-value storage), so your other devices with the same Apple Account can
+continue your kingdom. Only you can read it. Arena user name, password,
+settings and imported game files are never uploaded. Turning cloud save off
+stops syncing. Apple handles this data under its privacy policy
+(https://www.apple.com/legal/privacy/) and your iCloud settings.
 
 ## Data stored on your device
 

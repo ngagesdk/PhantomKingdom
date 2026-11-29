@@ -29,6 +29,8 @@ data class AppSettings(
     /** Vibration when the game takes a tap, swipe or back gesture; off = --no-haptics. */
     val haptics: Boolean = true,
     val smooth: Boolean = true,
+    /** Keep the save and N-Gage ID in Play Games saved games (CloudSave.kt); off by default. */
+    val cloudSave: Boolean = false,
     val theme: ThemeMode = ThemeMode.LIGHT,
 ) {
     /** The address the game connects to; falls back to the default when the field is empty. */
@@ -68,6 +70,7 @@ class SettingsStore internal constructor(private val prefs: SharedPreferences) {
             .putString("arena_pass", s.arenaPass)
             .putBoolean("haptics", s.haptics)
             .putBoolean("smooth", s.smooth)
+            .putBoolean("cloud_save", s.cloudSave)
             .putString("theme", s.theme.name)
             .apply()
     }
@@ -80,6 +83,7 @@ class SettingsStore internal constructor(private val prefs: SharedPreferences) {
             arenaPass = prefs.getString("arena_pass", null) ?: d.arenaPass,
             haptics = prefs.getBoolean("haptics", d.haptics),
             smooth = prefs.getBoolean("smooth", d.smooth),
+            cloudSave = prefs.getBoolean("cloud_save", d.cloudSave),
             theme = runCatching { ThemeMode.valueOf(prefs.getString("theme", null) ?: "") }.getOrDefault(d.theme),
         )
     }

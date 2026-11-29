@@ -46,7 +46,8 @@ stays the same until the app is uninstalled.
   the game takes. Gamepads and keyboards work too.
 - Imports your game data from a ZIP archive or a folder, without any
   storage permission.
-- Save games in the original format, included in Android backups.
+- Save games in the original format, included in Android backups, with an
+  optional cloud save through Google Play Games (Google Play version).
 
 ## Quickstart
 

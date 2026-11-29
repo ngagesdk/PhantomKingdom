@@ -41,6 +41,8 @@ struct AppSettings: Equatable {
     /** Vibration when the game takes a tap, swipe or back gesture; off = --no-haptics. */
     var haptics: Bool = true
     var smooth: Bool = true
+    /** Keep the save and N-Gage ID in iCloud (CloudSave.swift); off by default. */
+    var cloudSave: Bool = false
     var theme: ThemeMode = .light
 
     /** The address the game connects to; falls back to the default when the field is empty. */
@@ -150,6 +152,7 @@ final class SettingsStore: ObservableObject {
         defaults.set(s.arenaUser, forKey: "arena_user")
         defaults.set(s.haptics, forKey: "haptics")
         defaults.set(s.smooth, forKey: "smooth")
+        defaults.set(s.cloudSave, forKey: "cloud_save")
         defaults.set(s.theme.rawValue, forKey: "theme")
         if passChanged { secrets.write("arena_pass", s.arenaPass) }
     }
@@ -162,6 +165,7 @@ final class SettingsStore: ObservableObject {
         s.arenaPass = secrets.read("arena_pass") ?? def.arenaPass
         s.haptics = d.object(forKey: "haptics") as? Bool ?? def.haptics
         s.smooth = d.object(forKey: "smooth") as? Bool ?? def.smooth
+        s.cloudSave = d.object(forKey: "cloud_save") as? Bool ?? def.cloudSave
         s.theme = ThemeMode(rawValue: d.string(forKey: "theme") ?? "") ?? def.theme
         return s
     }

@@ -13,11 +13,14 @@ import java.security.SecureRandom
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+/** The game process holds game.lock: saves cannot be read or replaced now. */
+internal class GameRunningException : IOException("Close the game completely before managing saves.")
+
 internal object SaveBackup {
     private fun <T> locked(context: Context, action: () -> T): T {
         RandomAccessFile(File(context.noBackupFilesDir, "game.lock"), "rw").use { file ->
             val lock = try { file.channel.tryLock() } catch (_: OverlappingFileLockException) { null }
-                ?: throw IOException("Close the game completely before managing saves.")
+                ?: throw GameRunningException()
             lock.use { return action() }
         }
     }
@@ -104,6 +107,32 @@ internal object SaveBackup {
 
     fun restore(context: Context, archive: SaveArchive) = locked(context) {
         recoverLocked(context)
+        val bytes = ByteArrayOutputStream().also { archive.write(it) }.toByteArray()
+        atomicWrite(journal(context), bytes)
+        recoverLocked(context)
+    }
+
+    /** This device's save and N-Gage ID, or null when there is no saved game yet. */
+    fun readLocal(context: Context): SaveArchive? = locked(context) {
+        recoverLocked(context)
+        val save = File(context.filesDir, "save.dat")
+        val identity = File(context.filesDir, "identity.cfg")
+        if (!save.isFile || !identity.isFile) null else currentSave(context)
+    }
+
+    fun localModified(context: Context): Long = File(context.filesDir, "save.dat").lastModified()
+
+    /** Replaces the save and N-Gage ID with the cloud's; the replaced ones are kept in save-before-cloud.zip. */
+    fun replaceFromCloud(context: Context, archive: SaveArchive) = locked(context) {
+        recoverLocked(context)
+        val save = File(context.filesDir, "save.dat")
+        val identity = File(context.filesDir, "identity.cfg")
+        if (save.isFile && identity.isFile) {
+            val previous = ByteArrayOutputStream().also {
+                SaveArchive(save.readBytes(), identity.readBytes()).write(it)
+            }.toByteArray()
+            atomicWrite(AtomicFile(File(context.noBackupFilesDir, "save-before-cloud.zip")), previous)
+        }
         val bytes = ByteArrayOutputStream().also { archive.write(it) }.toByteArray()
         atomicWrite(journal(context), bytes)
         recoverLocked(context)

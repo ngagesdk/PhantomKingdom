@@ -118,4 +118,35 @@ struct SaveBackup {
             try recoverUnlocked()
         }
     }
+
+    // MARK: - cloud save (CloudSave.swift)
+
+    /** This device's save and N-Gage ID, or nil when there is no saved game yet. */
+    func readLocal() throws -> SaveArchive? {
+        try unlocked {
+            try recoverUnlocked()
+            let fm = FileManager.default
+            if !fm.fileExists(atPath: paths.save.path) || !fm.fileExists(atPath: paths.identity.path) { return nil }
+            return try currentSave()
+        }
+    }
+
+    func localModified() -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: paths.save.path))?[.modificationDate] as? Date
+    }
+
+    /** Replaces the save and N-Gage ID with the cloud's; the replaced ones are kept in save-before-cloud.zip. */
+    func replaceFromCloud(_ archive: SaveArchive) throws {
+        try unlocked {
+            try recoverUnlocked()
+            let fm = FileManager.default
+            if fm.fileExists(atPath: paths.save.path) && fm.fileExists(atPath: paths.identity.path) {
+                let previous = SaveArchive(save: try Data(contentsOf: paths.save),
+                                           identity: try Data(contentsOf: paths.identity))
+                try atomicWrite(previous.write(), paths.state.appendingPathComponent("save-before-cloud.zip"))
+            }
+            try atomicWrite(archive.write(), paths.journal)
+            try recoverUnlocked()
+        }
+    }
 }

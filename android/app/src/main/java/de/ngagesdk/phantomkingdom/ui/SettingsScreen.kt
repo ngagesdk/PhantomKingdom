@@ -56,6 +56,10 @@ fun SettingsScreen(
     onRestoreSave: () -> Unit,
     onExportPhone: () -> Unit,
     saveBusy: Boolean,
+    cloudAvailable: Boolean,
+    cloudStatus: String?,
+    onCloudSave: (Boolean) -> Unit,
+    onCloudSyncNow: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     Column(
@@ -155,6 +159,33 @@ fun SettingsScreen(
                 }
                 TextButton(onClick = onExportPhone, enabled = !saveBusy) { Text("Export for N-Gage") }
                 if (saveBusy) Text("Working…", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        if (cloudAvailable) {
+            SectionTitle("Cloud save")
+            PlainCard {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Sync with Play Games", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Keeps your save and N-Gage ID in your Google Play Games account, so you can continue " +
+                                    "on another phone. Syncs on the start screen, never while the game runs.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(checked = settings.cloudSave, onCheckedChange = onCloudSave, enabled = !saveBusy)
+                    }
+                    if (settings.cloudSave) {
+                        cloudStatus?.let {
+                            Spacer(Modifier.height(6.dp))
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(onClick = onCloudSyncNow, enabled = !saveBusy) { Text("Sync now") }
+                    }
+                }
             }
         }
 

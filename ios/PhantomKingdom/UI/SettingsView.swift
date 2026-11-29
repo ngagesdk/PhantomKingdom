@@ -1,6 +1,6 @@
 /*
- * Settings: PhantomLink server, Arena account, player, save backup, game,
- * touch, appearance. Applied the next time the game is started.
+ * Settings: PhantomLink server, Arena account, player, save backup, cloud
+ * save, game, touch, appearance. Applied the next time the game is started.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,6 +16,10 @@ struct SettingsView: View {
     let onExportSave: () -> Void
     let onRestoreSave: () -> Void
     let onExportPhone: () -> Void
+    /** Last sync or problem, shown under the cloud save switch. */
+    let cloudStatus: String?
+    let onCloudSave: (Bool) -> Void
+    let onCloudSyncNow: () -> Void
 
     /** Local text state, so a half-typed address is not replaced while typing. */
     @State private var host = ""
@@ -110,6 +114,23 @@ struct SettingsView: View {
                 Text("Save backup")
             } footer: {
                 Text("Export an encrypted save and N-Gage ID together before deleting the app. Restore a backup or an encrypted N-Gage save; both replace your current save and ID. Close the game first.")
+            }
+            .disabled(saveBusy)
+
+            Section {
+                Toggle(isOn: Binding(get: { settings.cloudSave }, set: { on in onCloudSave(on) })) {
+                    Text("Sync with iCloud")
+                }
+                if settings.cloudSave {
+                    if let status = cloudStatus {
+                        Text(status).font(.footnote).foregroundColor(p.onSurfaceVariant)
+                    }
+                    Button("Sync now", action: onCloudSyncNow)
+                }
+            } header: {
+                Text("Cloud save")
+            } footer: {
+                Text("Keeps your save and N-Gage ID in iCloud, so you can continue on another iPhone or iPad with the same Apple Account. Syncs on the start screen, never while the game runs.")
             }
             .disabled(saveBusy)
 

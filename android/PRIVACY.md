@@ -1,6 +1,6 @@
 # PhantomKingdom for Android: Privacy Policy
 
-Last updated: 23 November 2026
+Last updated: 29 November 2026
 
 PhantomKingdom ("the app") is an open source reimplementation of the
 N-Gage game Pocket Kingdom. You play it with the original game files from
@@ -13,8 +13,9 @@ server. This policy explains what data the app handles.
 - Online play talks to the PhantomLink server set in the app
   (188.68.43.183 by default, or an address you enter).
 - A Play Games-enabled Google Play build also communicates with Google for
-  sign-in, achievements and ranked leaderboard events and scores. GitHub APKs
-  do not include Play Games Services.
+  sign-in, achievements and ranked leaderboard events and scores, and, only if
+  you turn on cloud save, to store your save and N-Gage ID. GitHub APKs do not
+  include Play Games Services.
 
 ## Data the app sends to the server you choose
 
@@ -42,6 +43,16 @@ Other players may see leaderboard entries. Google handles this data under its
 The app does not require Play Games sign-in to play;
 ranked results are not recorded when you are not signed in. Manage your Play
 Games profile and game data through Google's settings or support.
+
+### Cloud save
+
+Cloud save is off unless you turn it on in Settings. When it is on, the app
+stores your save and your N-Gage ID as a saved game in your Play Games
+account, so another phone signed in to the same account can continue your
+kingdom. The saved game is visible only to you. Arena user name, password,
+settings and imported game files are never uploaded. Turning cloud save off
+stops syncing; the stored saved game can be deleted in your Google Play
+Games settings. Google handles this data under its privacy policy.
 
 ## Data stored on your phone
 

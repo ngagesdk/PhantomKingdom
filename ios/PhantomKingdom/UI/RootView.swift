@@ -14,6 +14,7 @@ struct RootView: View {
     @ObservedObject var server = ServerCheck.shared
     @ObservedObject var log = AppLog.shared
     @ObservedObject var gameCenter = GameCenter.shared
+    @ObservedObject var cloud = CloudSave.shared
     @Environment(\.scenePhase) private var scenePhase
 
     enum AppTab: Hashable { case game, log, settings }
@@ -29,6 +30,7 @@ struct RootView: View {
         case exportPhone
         case phoneSalt
         case phoneImei
+        case cloudConflict(SaveSummary, SaveSummary)
     }
 
     @State private var tab: AppTab = .game
@@ -46,6 +48,9 @@ struct RootView: View {
     /** The game's IMEI from identity.cfg; read again when the screen comes back. */
     @State private var imei: String?
     @State private var started = false
+    /** Start the game once the cloud save conflict is answered. */
+    @State private var playAfterCloud = false
+    @State private var cloudStatus: String?
 
     private var settings: AppSettings { store.settings }
 
@@ -76,7 +81,10 @@ struct RootView: View {
                 update: updateSettings,
                 onExportSave: { exportSave(.save) },
                 onRestoreSave: { if !saveBusy { dialog = .restore } },
-                onExportPhone: { if !saveBusy { dialog = .exportPhone } })
+                onExportPhone: { if !saveBusy { dialog = .exportPhone } },
+                cloudStatus: cloudStatus ?? lastSyncText,
+                onCloudSave: setCloudSave,
+                onCloudSyncNow: { _ = cloudSync(interactive: true) })
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 .tag(AppTab.settings)
         }
@@ -105,6 +113,10 @@ struct RootView: View {
                 gameData.dismissResult()
             }
         }
+        .onChange(of: cloud.externalChanges) { _ in
+            // Another device changed the iCloud copy.
+            if !GameHost.shared.running { _ = cloudSync(interactive: false) }
+        }
         .onChange(of: gameCenter.notice) { n in
             if let n = n {
                 show(n)
@@ -128,6 +140,7 @@ struct RootView: View {
         if server.state == .unknown { server.check(settings) }
         gameCenter.start()
         imei = Identity.imei()
+        _ = cloudSync(interactive: false)
     }
 
     /** Back in the foreground: identity.cfg may be new, files may have been copied in with the Files app. */
@@ -135,6 +148,7 @@ struct RootView: View {
         if GameHost.shared.running { return }
         imei = Identity.imei()
         gameData.refresh()
+        _ = cloudSync(interactive: false)
     }
 
     private func show(_ text: String) {
@@ -365,6 +379,15 @@ struct RootView: View {
             show("Import the game data first.")
             return
         }
+        // The cloud save first, so the game starts from the newest kingdom.
+        if cloudSync(interactive: false) {
+            playAfterCloud = true
+            return
+        }
+        startGame(game)
+    }
+
+    private func startGame(_ game: GameInfo) {
         let current = settings
         // Outside of the button's action, from the run loop itself (not the
         // main dispatch queue, which must stay free while SDL runs the run
@@ -374,12 +397,82 @@ struct RootView: View {
             case .ended:
                 imei = Identity.imei()
                 gameData.refresh()
+                _ = cloudSync(interactive: false)
             case .noData:
                 show("Import the game data first.")
             case .failed(let text):
                 show(text)
             }
         }
+    }
+
+    // MARK: - cloud save (CloudSave.swift)
+
+    private func setCloudSave(_ on: Bool) {
+        updateSettings { $0.cloudSave = on }
+        if on {
+            _ = cloudSync(interactive: true)
+        } else {
+            cloud.forget()
+            cloudStatus = nil
+        }
+    }
+
+    /** Syncs when cloud save is on; true when the player must first answer the conflict dialog. */
+    private func cloudSync(interactive: Bool) -> Bool {
+        if !settings.cloudSave || saveBusy { return false }
+        return handleCloud(cloud.sync(), interactive: interactive)
+    }
+
+    private func resolveCloud(keepLocal: Bool) {
+        _ = handleCloud(cloud.keep(local: keepLocal), interactive: true)
+        continueAfterCloud()
+    }
+
+    private func continueAfterCloud() {
+        if !playAfterCloud { return }
+        playAfterCloud = false
+        if let game = gameData.info { startGame(game) }
+    }
+
+    private func handleCloud(_ outcome: CloudOutcome, interactive: Bool) -> Bool {
+        switch outcome {
+        case .conflict(let local, let remote):
+            // Another dialog is open: ask on the next sync instead.
+            if dialog != nil { return false }
+            dialog = .cloudConflict(local, remote)
+            return true
+        case .downloaded:
+            imei = Identity.imei()
+            cloudStatus = nil
+            show("Cloud save restored.")
+        case .uploaded, .inSync:
+            cloudStatus = nil
+        case .unavailable:
+            cloudStatus = "iCloud is not available. Sign in to iCloud and allow iCloud for PhantomKingdom."
+            if interactive { show("iCloud is not available.") }
+        case .busy:
+            cloudStatus = "Waiting: the game is still running."
+        case .failed(let text):
+            cloudStatus = "Last attempt failed: \(text)"
+            if interactive { show("Cloud save: \(text)") }
+        case .disabled:
+            break
+        }
+        return false
+    }
+
+    private var lastSyncText: String {
+        guard let t = cloud.lastSync else { return "Not synced yet." }
+        return "Last synced \(RootView.formatTime(t))."
+    }
+
+    private static func formatTime(_ date: Date) -> String {
+        DateFormatter.localizedString(from: date, dateStyle: .medium, timeStyle: .short)
+    }
+
+    private static func describe(_ s: SaveSummary) -> String {
+        "\(s.name.isEmpty ? "Kingdom" : s.name), \(s.points) points, \(s.loot) loot, saved \(formatTime(s.modified))"
     }
 
     // MARK: - dialogs
@@ -396,6 +489,7 @@ struct RootView: View {
         case .exportPhone: return "Export for N-Gage"
         case .phoneSalt: return "Select N-Gage salt file"
         case .phoneImei: return "N-Gage save detected"
+        case .cloudConflict: return "Which save do you want to keep?"
         case nil: return ""
         }
     }
@@ -439,6 +533,10 @@ struct RootView: View {
                 phoneImei = ""
                 phoneError = nil
             }
+        case .cloudConflict:
+            Button("Use iCloud") { resolveCloud(keepLocal: false) }
+            Button("Keep this \(UIDevice.current.model)'s") { resolveCloud(keepLocal: true) }
+            Button("Not now", role: .cancel) { continueAfterCloud() }
         }
     }
 
@@ -456,6 +554,8 @@ struct RootView: View {
             Text("The original save needs the matching 101fd3dd.ini file from the phone's C:\\System\\Shareddata folder. \(phoneError ?? "")")
         case .phoneImei:
             Text("Enter the 15-digit IMEI of the N-Gage that created this save. Import replaces your current save and N-Gage ID." + (phoneError.map { "\n\n\($0)" } ?? ""))
+        case .cloudConflict(let local, let remote):
+            Text("This \(UIDevice.current.model) and iCloud both changed since the last sync.\n\nThis \(UIDevice.current.model): \(RootView.describe(local))\n\niCloud: \(RootView.describe(remote))\n\nThe other save is replaced, together with its N-Gage ID. A replaced save of this \(UIDevice.current.model) is kept as a backup on it.")
         }
     }
 }

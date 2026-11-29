@@ -7,7 +7,14 @@ import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
 
+import com.google.android.gms.games.AnnotatedData;
+import com.google.android.gms.games.AuthenticationResult;
 import com.google.android.gms.games.PlayGames;
+import com.google.android.gms.games.SnapshotsClient;
+import com.google.android.gms.games.snapshot.Snapshot;
+import com.google.android.gms.games.snapshot.SnapshotMetadata;
+import com.google.android.gms.games.snapshot.SnapshotMetadataBuffer;
+import com.google.android.gms.games.snapshot.SnapshotMetadataChange;
 import com.google.android.gms.games.event.Event;
 import com.google.android.gms.games.event.EventBuffer;
 import com.google.android.gms.tasks.Task;
@@ -15,6 +22,8 @@ import com.google.android.gms.tasks.Tasks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executor;
 
 public final class PlayGamesBridge {
     private static final String TAG = "PlayGames";
@@ -37,6 +46,7 @@ public final class PlayGamesBridge {
         "CgkI28-4n5oKEAIQBQ", "CgkI28-4n5oKEAIQBg", "CgkI28-4n5oKEAIQBw", "CgkI28-4n5oKEAIQCA"
     };
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Executor MAIN_EXECUTOR = MAIN::post;
     private PlayGamesBridge() {}
     public static boolean enabled() { return true; }
 
@@ -236,5 +246,81 @@ public final class PlayGamesBridge {
     private static void showError(Activity activity, Exception e) {
         Log.w(TAG, "Could not open Play Games", e);
         Toast.makeText(activity, "Could not open Play Games. Please try again.", Toast.LENGTH_LONG).show();
+    }
+
+    /* ---- cloud save (Play Games saved games, see CloudSave.kt) ---- */
+
+    public static boolean cloudSupported() { return true; }
+
+    /* Starts a Play Games call on the main thread and waits for its result.
+     * Blocking: only from a background thread. */
+    private static <T> T await(Callable<Task<T>> call) throws Exception {
+        Task<T> task = Tasks.await(Tasks.call(MAIN_EXECUTOR, call));
+        return Tasks.await(task);
+    }
+
+    /* True when signed in; interactive may show the sign-in. */
+    public static boolean cloudSignIn(Activity activity, boolean interactive) throws Exception {
+        AuthenticationResult auth = await(() -> PlayGames.getGamesSignInClient(activity).isAuthenticated());
+        if (!auth.isAuthenticated() && interactive) {
+            auth = await(() -> PlayGames.getGamesSignInClient(activity).signIn());
+        }
+        return auth.isAuthenticated();
+    }
+
+    /* Opens the saved game, settling conflicts between devices' cached
+     * versions by the most recent one (the start screen compares the
+     * result with this device's save itself). */
+    private static Snapshot open(Activity activity, boolean create) throws Exception {
+        SnapshotsClient client = PlayGames.getSnapshotsClient(activity);
+        SnapshotsClient.DataOrConflict<Snapshot> result = await(() -> client.open(CloudSync.SNAPSHOT_NAME, create,
+            SnapshotsClient.RESOLUTION_POLICY_MOST_RECENTLY_MODIFIED));
+        for (int i = 0; result.isConflict() && i < 5; i++) {
+            SnapshotsClient.SnapshotConflict conflict = result.getConflict();
+            Snapshot newer = conflict.getSnapshot().getMetadata().getLastModifiedTimestamp()
+                >= conflict.getConflictingSnapshot().getMetadata().getLastModifiedTimestamp()
+                ? conflict.getSnapshot() : conflict.getConflictingSnapshot();
+            result = await(() -> client.resolveConflict(conflict.getConflictId(), newer));
+        }
+        if (result.isConflict()) throw new IllegalStateException("Saved game conflict could not be resolved");
+        return result.getData();
+    }
+
+    /* The saved game, or null when there is none yet. */
+    public static CloudFile cloudRead(Activity activity) throws Exception {
+        SnapshotsClient client = PlayGames.getSnapshotsClient(activity);
+        AnnotatedData<SnapshotMetadataBuffer> list = await(() -> client.load(true));
+        boolean found = false;
+        SnapshotMetadataBuffer buffer = list.get();
+        if (buffer != null) {
+            try {
+                for (SnapshotMetadata m : buffer) {
+                    if (CloudSync.SNAPSHOT_NAME.equals(m.getUniqueName())) found = true;
+                }
+            } finally {
+                buffer.release();
+            }
+        }
+        if (!found) return null;
+        Snapshot snapshot = open(activity, false);
+        try {
+            return new CloudFile(snapshot.getSnapshotContents().readFully(),
+                snapshot.getMetadata().getLastModifiedTimestamp());
+        } finally {
+            await(() -> client.discardAndClose(snapshot));
+        }
+    }
+
+    public static void cloudWrite(Activity activity, byte[] data, String description) throws Exception {
+        SnapshotsClient client = PlayGames.getSnapshotsClient(activity);
+        Snapshot snapshot = open(activity, true);
+        if (!snapshot.getSnapshotContents().writeBytes(data)) {
+            await(() -> client.discardAndClose(snapshot));
+            throw new IllegalStateException("Saved game could not be written");
+        }
+        SnapshotMetadataChange change = new SnapshotMetadataChange.Builder()
+            .setDescription(description)
+            .build();
+        await(() -> client.commitAndClose(snapshot, change));
     }
 }

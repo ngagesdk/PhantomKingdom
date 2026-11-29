@@ -91,6 +91,26 @@ ID stored in the app. Export does not change the app's identity. Keep separate
 backups of both original phone files before replacing them. Android backup may
 also preserve saves and identity, subject to device backup settings.
 
+## Cloud save
+
+Google Play builds can keep the save and the N-Gage ID in the player's Play
+Games saved games: **Settings > Cloud save > Sync with Play Games** (off by
+default; turning it on asks for Play Games sign-in if needed). A second phone
+or a new installation then continues the same kingdom with the same Arena
+identity. Arena credentials, settings and game data are not synced.
+
+The start screen syncs when it opens, when it comes back from the game, before
+the game starts, and with **Sync now**. It never syncs while the game runs (the
+game process holds `game.lock`), so nothing is synced during an N-Gage Arena
+session and the game itself is unchanged. The saved game (`phantomkingdom-save`)
+is a ZIP like a save backup with `save.dat` and `identity.cfg`.
+
+The app remembers a fingerprint of the last synced save. When only this phone
+or only the cloud changed since then, that side wins without asking. When both
+changed, the app shows both kingdoms (name, points, loot, time) and asks which
+one to keep. A save of this phone that the cloud save replaces is kept in
+`no_backup/save-before-cloud.zip`. Cloud save is not in GitHub APKs.
+
 ## Controls
 
 Touch: tap a menu entry, list row or button to choose it, swipe to scroll,
@@ -123,7 +143,10 @@ Add tester accounts to Play Games Services, publish the eighteen achievements,
 two events and two leaderboards before releasing to everyone, and verify
 sign-in and both boards on a Play-installed build signed by Google Play.
 Configure Questing Hero and Arena Veteran as incremental achievements with ten
-steps each.
+steps each. Cloud save needs Saved Games turned on: Play Console, Grow users >
+Play Games Services > Setup and management > Configuration, Edit properties,
+Saved Games ON, Save. Activation can take up to 24 hours; on a test phone,
+clearing the Google Play services app's data makes it available sooner.
 
 The eight saved boss treasures and the Online Crest unlock achievements,
 including progress from existing saves. The Online Crest achievement unlocks

@@ -16,4 +16,9 @@ public final class PlayGamesBridge {
     public static void rankedResult(Activity activity, int won, int owned) {}
     public static void showAchievements(Activity activity) {}
     public static void showLeaderboards(Activity activity) {}
+    /* cloud save needs Play Games: not in this build */
+    public static boolean cloudSupported() { return false; }
+    public static boolean cloudSignIn(Activity activity, boolean interactive) { return false; }
+    public static CloudFile cloudRead(Activity activity) { return null; }
+    public static void cloudWrite(Activity activity, byte[] data, String description) {}
 }
