@@ -1,0 +1,2 @@
+- Unterstützung für die serverseitige Synchronisierung von Speicherständen hinzugefügt.
+- Endlosschleife beim Zeichnen von Objektlinien behoben.

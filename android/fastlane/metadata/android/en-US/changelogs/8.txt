@@ -1,0 +1,2 @@
+- Added support for server-side save sync.
+- Fix infinite loop when drawing object lines.
