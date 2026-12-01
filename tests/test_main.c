@@ -594,6 +594,80 @@ static void test_floor_with_game_data(void)
     pk_fs_set_pref_dir(NULL);
 }
 
+static void test_object_lines(void)
+{
+    static pk_game g;
+    Uint32 *fb = pk_gfx_framebuffer();
+    pk_object *o;
+    int sx, sy, steep, x, y;
+
+    pk_game_init(&g);
+    pk_gfx_set_clip(NULL);
+    o = pk_object_spawn(&g, NULL, 0, 0, 0, 0, 10, 10);
+    CHECK(o != NULL);
+    if (!o) {
+        pk_game_shutdown(&g);
+        return;
+    }
+    o->image = 0;
+    o->flags = PK_OBJ_LINE | PK_OBJ_SCREEN;
+    o->work[0] = 255;
+    for (steep = 0; steep < 2; steep++) {
+        for (sx = -1; sx <= 1; sx += 2) {
+            for (sy = -1; sy <= 1; sy += 2) {
+                o->x2 = 10 + sx * (steep ? 1 : 2);
+                o->y2 = 10 + sy * (steep ? 2 : 1);
+                pk_gfx_clear(0xFF000000u);
+                pk_objects_draw(&g, 0);
+                for (y = 8; y <= 12; y++) {
+                    for (x = 8; x <= 12; x++) {
+                        bool expected = (x == 10 && y == 10) ||
+                                        (x == 10 + sx && y == 10 + sy) ||
+                                        (x == o->x2 && y == o->y2);
+                        CHECK(fb[y * PK_SCREEN_W + x] == (expected ? 0xFFFF0000u : 0xFF000000u));
+                    }
+                }
+            }
+        }
+    }
+    o->x2 = o->x;
+    o->y2 = o->y;
+    pk_gfx_clear(0xFF000000u);
+    pk_objects_draw(&g, 0);
+    CHECK(fb[10 * PK_SCREEN_W + 10] == 0xFFFF0000u);
+    CHECK(fb[10 * PK_SCREEN_W + 11] == 0xFF000000u);
+
+    o->x2 = 12;
+    pk_gfx_clear(0xFF000000u);
+    pk_objects_draw(&g, 0);
+    CHECK(fb[10 * PK_SCREEN_W + 10] == 0xFFFF0000u);
+    CHECK(fb[10 * PK_SCREEN_W + 11] == 0xFFFF0000u);
+    CHECK(fb[10 * PK_SCREEN_W + 12] == 0xFFFF0000u);
+    CHECK(fb[11 * PK_SCREEN_W + 11] == 0xFF000000u);
+
+    o->x2 = 10;
+    o->y2 = 12;
+    pk_gfx_clear(0xFF000000u);
+    pk_objects_draw(&g, 0);
+    CHECK(fb[10 * PK_SCREEN_W + 10] == 0xFFFF0000u);
+    CHECK(fb[11 * PK_SCREEN_W + 10] == 0xFFFF0000u);
+    CHECK(fb[12 * PK_SCREEN_W + 10] == 0xFFFF0000u);
+    CHECK(fb[11 * PK_SCREEN_W + 11] == 0xFF000000u);
+
+    o->flags = PK_OBJ_LINE;
+    o->x2 = 12;
+    o->y2 = 11;
+    g.cam_x = 11;
+    g.cam_y = 10;
+    pk_gfx_clear(0xFF000000u);
+    pk_objects_draw(&g, 0);
+    CHECK(fb[0] == 0xFF000000u);
+    CHECK(fb[PK_SCREEN_W] == 0xFFFF0000u);
+    CHECK(fb[PK_SCREEN_W + 1] == 0xFFFF0000u);
+    CHECK(fb[PK_SCREEN_W + 2] == 0xFF000000u);
+    pk_game_shutdown(&g);
+}
+
 static void test_smooth(void)
 {
     static pk_game g;
@@ -672,6 +746,7 @@ int main(int argc, char **argv)
     test_upgrade_confirmation();
     test_floor_continuation();
     test_floor_with_game_data();
+    test_object_lines();
     test_smooth();
     SDL_Log("%d checks, %d failed", g_run, g_fail);
     return g_fail ? 1 : 0;

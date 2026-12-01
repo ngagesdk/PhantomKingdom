@@ -183,15 +183,17 @@ static void draw_line(int x0, int y0, int x1, int y1, pk_color c)
     int dy = -SDL_abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
     int err = dx + dy;
     for (;;) {
+        int e2;
         pk_gfx_fill(x0, y0, 1, 1, c);
         if (x0 == x1 && y0 == y1) {
             break;
         }
-        if (2 * err >= dy) {
+        e2 = 2 * err;
+        if (e2 >= dy) {
             err += dy;
             x0 += sx;
         }
-        if (2 * err <= dx) {
+        if (e2 <= dx) {
             err += dx;
             y0 += sy;
         }
