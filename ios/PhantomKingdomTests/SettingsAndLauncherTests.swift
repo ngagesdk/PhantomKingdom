@@ -31,6 +31,17 @@ final class SettingsAndLauncherTests: XCTestCase {
         XCTAssertFalse(SettingsStore(defaults: defaults, secrets: secrets).settings.haptics)
     }
 
+    func testPhantomLinkSaveIsIndependentAndOffByDefault() {
+        let store = SettingsStore(defaults: defaults, secrets: MemorySecretStore())
+        XCTAssertFalse(store.settings.linkSave)
+        XCTAssertFalse(store.settings.cloudSave)
+        store.update { $0.linkSave = true; $0.linkSaveURL = "https://sync.example.org" }
+        let loaded = SettingsStore(defaults: defaults, secrets: MemorySecretStore()).settings
+        XCTAssertTrue(loaded.linkSave)
+        XCTAssertFalse(loaded.cloudSave)
+        XCTAssertEqual(loaded.linkSaveURL, "https://sync.example.org")
+    }
+
     func testPasswordStaysOutOfUserDefaults() {
         let secrets = MemorySecretStore()
         let store = SettingsStore(defaults: defaults, secrets: secrets)
@@ -57,12 +68,12 @@ final class SettingsAndLauncherTests: XCTestCase {
         XCTAssertEqual(s.effectiveHost, defaultServerHost)
         s.serverHost = " example.org "
         XCTAssertEqual(s.effectiveHost, "example.org")
-        XCTAssertEqual(formatAddress("188.68.43.183", 80), "188.68.43.183:80")
+        XCTAssertEqual(formatAddress("ngage.mupf.dev", 80), "ngage.mupf.dev:80")
         XCTAssertEqual(formatAddress("::1", 80), "[::1]:80")
     }
 
     func testHostValidation() {
-        for h in ["188.68.43.183", "example.org", "my-server.local", "localhost", "::1", "fe80::1%en0"] {
+        for h in ["ngage.mupf.dev", "example.org", "my-server.local", "localhost", "::1", "fe80::1%en0"] {
             XCTAssertTrue(isValidHost(h), h)
         }
         for h in ["", "http://example.org", "exa mple.org", "-bad.org", "bad-.org", "a..b", "host/path",

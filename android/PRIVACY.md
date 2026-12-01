@@ -11,7 +11,9 @@ server. This policy explains what data the app handles.
 
 - The app has no advertising.
 - Online play talks to the PhantomLink server set in the app
-  (188.68.43.183 by default, or an address you enter).
+  (ngage.mupf.dev by default, or an address you enter).
+- Optional PhantomLink save sync sends your save, N-Gage ID and Arena account
+  credentials to the HTTPS sync server you configure.
 - A Play Games-enabled Google Play build also communicates with Google for
   sign-in, achievements and ranked leaderboard events and scores, and, only if
   you turn on cloud save, to store your save and N-Gage ID. GitHub APKs do not
@@ -21,17 +23,27 @@ server. This policy explains what data the app handles.
 
 Only when you go online (N-Gage Arena in the game's title menu):
 
-| Data | Why |
-|---|---|
-| Arena user name and password | log in to your account on the server |
+| Data                                                                       | Why                                                                              |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Arena user name and password                                               | log in to your account on the server                                             |
 | N-Gage ID (a random IMEI-shaped number made by the app on its first start) | the server binds your account to it, as the N-Gage Arena did with a phone's IMEI |
-| Kingdom name, game and match data | the online game itself |
-| Your Internet (IP) address | needed for any Internet connection |
+| Kingdom name, game and match data                                          | the online game itself                                                           |
+| Your Internet (IP) address                                                 | needed for any Internet connection                                               |
 
 The server test on the start screen only opens and closes a connection; it
 sends nothing. The game protocol is not encrypted, as on the N-Gage. The
 server is run by whoever operates it, not by the app's developer; their
 own privacy terms apply to it.
+
+### PhantomLink save sync
+
+This separate option is off by default. When enabled, the app sends your Arena
+user name and password over HTTPS to the configured sync server, and stores your
+save and N-Gage ID there. The server operator can access the archive; it is not
+end-to-end encrypted. Sync does not upload imported game files or settings.
+The server also receives your IP address. Turning sync off stops uploads and
+downloads but does not delete the stored copy; contact the server operator about
+retention and deletion. Their privacy terms apply.
 
 ## Google Play Games Services
 
@@ -50,8 +62,8 @@ Cloud save is off unless you turn it on in Settings. When it is on, the app
 stores your save and your N-Gage ID as a saved game in your Play Games
 account, so another phone signed in to the same account can continue your
 kingdom. The saved game is visible only to you. Arena user name, password,
-settings and imported game files are never uploaded. Turning cloud save off
-stops syncing; the stored saved game can be deleted in your Google Play
+settings and imported game files are never uploaded to Play Games. Turning
+cloud save off stops syncing; the stored saved game can be deleted in your Google Play
 Games settings. Google handles this data under its privacy policy.
 
 ## Data stored on your phone

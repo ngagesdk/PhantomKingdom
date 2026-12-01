@@ -237,3 +237,267 @@ final class CloudSave: ObservableObject {
         AppLog.i("Cloud save downloaded.")
     }
 }
+
+// PhantomLink is independent of iCloud. Never follow redirects with Arena credentials.
+final class LinkRedirectGuard: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
+struct LinkRemote {
+    let data: Data
+    let etag: String
+}
+
+protocol LinkTransport {
+    func get(_ settings: AppSettings) async throws -> LinkRemote?
+    func put(_ settings: AppSettings, data: Data, etag: String?) async throws -> String
+}
+
+struct LinkHTTP: LinkTransport {
+    static let limit = 1_048_576
+
+    static func endpoint(_ text: String) throws -> URL {
+        guard let c = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+              c.scheme?.lowercased() == "https", let host = c.host, !host.isEmpty,
+              c.user == nil, c.password == nil, c.query == nil, c.fragment == nil,
+              c.path.isEmpty || c.path == "/", c.port.map({ $0 > 0 && $0 <= 65535 }) ?? true,
+              let origin = c.url, let url = URL(string: "/v1/phantom-kingdom/save", relativeTo: origin)?.absoluteURL else {
+            throw SaveError("Enter an HTTPS server origin, without a path or credentials.")
+        }
+        return url
+    }
+
+    static func validETag(_ value: String?) -> String? {
+        guard let v = value, v.count >= 3, v.first == "\"", v.last == "\"" else { return nil }
+        let n = v.dropFirst().dropLast()
+        guard n.first != "0", n.allSatisfy({ $0.isASCII && $0.isNumber }), UInt64(n) != nil else { return nil }
+        return v
+    }
+
+    static func makeRequest(_ settings: AppSettings, method: String, data: Data? = nil, etag: String? = nil) throws -> URLRequest {
+        let user = settings.arenaUser.trimmingCharacters(in: .whitespacesAndNewlines)
+        let password = settings.arenaPass
+        guard !user.isEmpty, !user.contains(":"), !user.utf8.contains(0), user.utf8.count <= 32,
+              !password.isEmpty, !password.utf8.contains(0), user.utf8.count + password.utf8.count + 1 <= 1026 else {
+            throw SaveError("Enter valid existing Arena credentials for save sync.")
+        }
+        var req = URLRequest(url: try Self.endpoint(settings.linkSaveURL))
+        req.httpMethod = method
+        req.setValue("Basic " + Data("\(user):\(password)".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
+        req.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        if let data = data {
+            guard data.count <= Self.limit else { throw SaveError("Save archive is too large.") }
+            req.httpBody = data
+            req.setValue(String(data.count), forHTTPHeaderField: "Content-Length")
+            req.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+            req.setValue(etag ?? "*", forHTTPHeaderField: etag == nil ? "If-None-Match" : "If-Match")
+        }
+        return req
+    }
+
+    private func request(_ settings: AppSettings, method: String, data: Data? = nil, etag: String? = nil) async throws -> (HTTPURLResponse, Data) {
+        let req = try Self.makeRequest(settings, method: method, data: data, etag: etag)
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.httpShouldSetCookies = false
+        config.urlCredentialStorage = nil
+        let session = URLSession(configuration: config, delegate: LinkRedirectGuard(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let (bytes, response) = try await session.bytes(for: req)
+        guard let http = response as? HTTPURLResponse else { throw SaveError("Invalid server response.") }
+        if http.expectedContentLength > Int64(Self.limit) { throw SaveError("Server response is too large.") }
+        var body = Data()
+        for try await byte in bytes {
+            guard body.count < Self.limit else { throw SaveError("Server response is too large.") }
+            body.append(byte)
+        }
+        return (http, body)
+    }
+
+    func get(_ settings: AppSettings) async throws -> LinkRemote? {
+        let (response, data) = try await request(settings, method: "GET")
+        if response.statusCode == 404 { return nil }
+        guard response.statusCode == 200 else { throw SaveError("Save server returned HTTP \(response.statusCode).") }
+        guard let tag = Self.validETag(response.value(forHTTPHeaderField: "ETag")) else { throw SaveError("Save server returned an invalid ETag.") }
+        return LinkRemote(data: data, etag: tag)
+    }
+
+    func put(_ settings: AppSettings, data: Data, etag: String?) async throws -> String {
+        let (response, _) = try await request(settings, method: "PUT", data: data, etag: etag)
+        if response.statusCode == 412 { throw SaveError("Server save changed. Sync again to review the conflict.") }
+        guard response.statusCode == (etag == nil ? 201 : 200),
+              let tag = Self.validETag(response.value(forHTTPHeaderField: "ETag")) else {
+            throw SaveError("Upload result uncertain (HTTP \(response.statusCode)); sync again to reconcile.")
+        }
+        return tag
+    }
+}
+
+@MainActor final class LinkSyncGate: ObservableObject {
+    private(set) var active = false
+    private(set) var generation = 0
+
+    func setActive(_ value: Bool) {
+        if active != value { active = value; invalidate() }
+    }
+
+    func invalidate() { generation &+= 1 }
+    func permits(_ token: Int) -> Bool { active && token == generation }
+
+    enum CloudContinuation: Equatable { case none, sync(playAfter: Bool), play }
+    static func afterCloud(play: Bool, deferredSync: Bool, linkEnabled: Bool) -> CloudContinuation {
+        if linkEnabled && (play || deferredSync) { return .sync(playAfter: play) }
+        return play ? .play : .none
+    }
+}
+
+@MainActor final class LinkSave {
+    static let shared = LinkSave(transport: LinkHTTP(), backup: .shared, defaults: .standard)
+    private let transport: LinkTransport
+    private let backup: SaveBackup
+    private let defaults: UserDefaults
+    private let logFailure: (String) -> Void
+    private var pending: (settings: AppSettings, key: String, local: String, remote: LinkRemote)?
+
+    init(transport: LinkTransport, backup: SaveBackup, defaults: UserDefaults,
+         logFailure: @escaping (String) -> Void = { AppLog.e($0) }) {
+        self.transport = transport; self.backup = backup; self.defaults = defaults
+        self.logFailure = logFailure
+    }
+
+    func cancelPending() { pending = nil }
+
+    private func failure(_ error: Error) -> CloudOutcome {
+        if let network = error as? URLError {
+            logFailure("PhantomLink save sync failed (network error \(network.errorCode)).")
+        } else {
+            logFailure("PhantomLink save sync failed.")
+        }
+        // Never expose arbitrary transport or server error descriptions.
+        if let safe = error as? SaveError { return .failed(safe.message) }
+        return .failed("Sync failed. Check your connection and try again.")
+    }
+
+    private func key(_ settings: AppSettings) throws -> String {
+        let url = try LinkHTTP.endpoint(settings.linkSaveURL)
+        let user = settings.arenaUser.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Arena folds ASCII letters only; non-ASCII bytes remain distinct.
+        let folded = user.utf8.map { $0 >= 65 && $0 <= 90 ? $0 + 32 : $0 }
+        return url.absoluteString.lowercased() + "|" + Data(folded).base64EncodedString()
+    }
+
+    func forget() {
+        pending = nil
+        defaults.removeObject(forKey: "link_base_key")
+        defaults.removeObject(forKey: "link_base")
+    }
+
+    private func base(for key: String) -> String? {
+        if defaults.string(forKey: "link_base_key") != key { forget(); return nil }
+        return defaults.string(forKey: "link_base")
+    }
+
+    private func remember(_ fingerprint: String, key: String) {
+        defaults.set(key, forKey: "link_base_key")
+        defaults.set(fingerprint, forKey: "link_base")
+    }
+
+    private func checked(_ valid: () -> Bool) throws {
+        guard valid(), !GameHost.shared.running else { throw SaveError("Sync cancelled; settings or app state changed.") }
+    }
+
+    private func localSave() throws -> SaveArchive? {
+        try backup.recover()
+        let fm = FileManager.default
+        if fm.fileExists(atPath: backup.paths.save.path) && !fm.fileExists(atPath: backup.paths.identity.path) {
+            throw SaveError("The local save has no N-Gage ID. Restore or export it before syncing.")
+        }
+        return try backup.readLocal()
+    }
+
+    private func archive(_ remote: LinkRemote) throws -> SaveArchive {
+        do {
+            let archive = try SaveArchive.read(remote.data)
+            if PhoneSave.isPhoneSave(archive.save) {
+                _ = try PhoneSave.decrypt(archive.save, imei: SaveArchive.identityImei(archive.identity))
+            }
+            return archive
+        } catch {
+            throw SaveError("The server save is invalid; it was not replaced.")
+        }
+    }
+
+    func sync(_ settings: AppSettings, valid: () -> Bool) async -> CloudOutcome {
+        pending = nil
+        do {
+            try checked(valid)
+            let identity = try key(settings)
+            let oldBase = base(for: identity)
+            let local = try localSave()
+            let lf = local.map(CloudSave.fingerprint)
+            let remote = try await transport.get(settings)
+            try checked(valid)
+            guard try localSave().map(CloudSave.fingerprint) == lf else { throw SaveError("Local save changed. Sync again.") }
+            let other = try remote.map(archive)
+            let rf = other.map(CloudSave.fingerprint)
+            switch CloudSave.decide(local: lf, cloud: rf, base: oldBase) {
+            case .none:
+                if let lf = lf { remember(lf, key: identity) } else { forget() }
+                return .inSync
+            case .upload:
+                // A failed or interrupted PUT can still have committed on the server.
+                forget()
+                _ = try await transport.put(settings, data: local!.write(), etag: remote?.etag)
+                try checked(valid)
+                guard try localSave().map(CloudSave.fingerprint) == lf else { throw SaveError("Local save changed. Sync again.") }
+                remember(lf!, key: identity)
+                return .uploaded
+            case .download:
+                try backup.replaceFromCloud(other!, source: .phantomLink)
+                remember(rf!, key: identity)
+                return .downloaded
+            case .conflict:
+                let localSummary = try SaveSummary.of(local!, modified: backup.localModified() ?? Date())
+                let remoteSummary = try SaveSummary.of(other!, modified: Date())
+                pending = (settings, identity, lf!, remote!)
+                return .conflict(local: localSummary, cloud: remoteSummary)
+            }
+        } catch { return failure(error) }
+    }
+
+    func keep(_ settings: AppSettings, local: Bool, valid: () -> Bool) async -> CloudOutcome {
+        do {
+            try checked(valid)
+            guard let choice = pending, choice.settings == settings, try key(settings) == choice.key else {
+                pending = nil
+                throw SaveError("Conflict expired. Sync again.")
+            }
+            pending = nil
+            let current = try localSave()
+            guard current.map(CloudSave.fingerprint) == choice.local else { throw SaveError("Local save changed. Sync again.") }
+            let remote = try await transport.get(settings)
+            try checked(valid)
+            guard let remote = remote, remote.etag == choice.remote.etag, remote.data == choice.remote.data,
+                  try localSave().map(CloudSave.fingerprint) == choice.local else {
+                throw SaveError("Save changed since the conflict was shown. Sync again.")
+            }
+            if local {
+                forget()
+                _ = try await transport.put(settings, data: current!.write(), etag: remote.etag)
+                try checked(valid)
+                guard try localSave().map(CloudSave.fingerprint) == choice.local else { throw SaveError("Local save changed. Sync again.") }
+                remember(choice.local, key: choice.key)
+                return .uploaded
+            }
+            let other = try archive(remote)
+            try backup.replaceFromCloud(other, source: .phantomLink)
+            remember(CloudSave.fingerprint(other), key: choice.key)
+            return .downloaded
+        } catch { pending = nil; return failure(error) }
+    }
+}

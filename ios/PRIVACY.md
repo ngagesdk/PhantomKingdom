@@ -1,6 +1,6 @@
 # PhantomKingdom for iOS: Privacy Policy
 
-Last updated: 29 November 2026
+Last updated: 1 December 2026
 
 PhantomKingdom ("the app") is an open source reimplementation of the
 N-Gage game Pocket Kingdom. You play it with the original game files from
@@ -11,23 +11,23 @@ server. This policy explains what data the app handles on iPhone and iPad.
 
 - The app has no advertising, no tracking and no analytics.
 - Online play talks to the PhantomLink server set in the app
-  (188.68.43.183 by default, or an address you enter).
+  (ngage.mupf.dev by default, or an address you enter).
 - The current version does not use Game Center. When a later version
   adds it, Apple handles your Game Center profile, achievements and
   leaderboard scores; see "Game Center" below.
-- Only if you turn on cloud save, your save and N-Gage ID are stored in
-  your iCloud account; see "Cloud save" below.
+- Optional iCloud save and PhantomLink account save are separate and off by
+  default; see the sections below.
 
 ## Data the app sends to the server you choose
 
-Only when you go online (N-Gage Arena in the game's title menu):
+When you go online (N-Gage Arena in the game's title menu):
 
-| Data | Why |
-|---|---|
-| Arena user name and password | log in to your account on the server |
+| Data                                                                       | Why                                                                              |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Arena user name and password                                               | log in to your account on the server                                             |
 | N-Gage ID (a random IMEI-shaped number made by the app on its first start) | the server binds your account to it, as the N-Gage Arena did with a phone's IMEI |
-| Kingdom name, game and match data | the online game itself |
-| Your Internet (IP) address | needed for any Internet connection |
+| Kingdom name, game and match data                                          | the online game itself                                                           |
+| Your Internet (IP) address                                                 | needed for any Internet connection                                               |
 
 The server test on the start screen only opens and closes a connection; it
 sends nothing. The game protocol is not encrypted, as on the N-Gage. The
@@ -56,6 +56,19 @@ settings and imported game files are never uploaded. Turning cloud save off
 stops syncing. Apple handles this data under its privacy policy
 (https://www.apple.com/legal/privacy/) and your iCloud settings.
 
+## PhantomLink account save
+
+If you explicitly enable PhantomLink save sync and enter a trusted HTTPS
+server origin, the app sends your existing Arena username and password using
+HTTP Basic authentication and uploads or downloads your save and N-Gage ID
+for that account. The selected server also receives your IP address. Sync
+runs on the start screen, not during the game. Redirects are rejected and
+normal system TLS certificate validation applies. The server operator controls
+retention, security, backups and access to the uploaded archive; the archive
+is not encrypted against the operator. Turning sync off stops requests but
+does not delete the server copy. Contact the server operator about deletion.
+This service is independent of iCloud, and neither is enabled by default.
+
 ## Data stored on your device
 
 - The game files you import. They are copied into the app's private
@@ -78,6 +91,9 @@ stops syncing. Apple handles this data under its privacy policy
   separate salt, using the app's stored N-Gage ID. Neither is uploaded by
   the app; your chosen storage location handles the file under its own
   terms.
+- A sync restore keeps the replaced local save and ID in app state. iCloud
+  and PhantomLink have separate backup slots; a later restore by the same
+  service can overwrite its slot.
 
 Deleting the app deletes its data on the device, but not a separately
 exported backup or a device backup.

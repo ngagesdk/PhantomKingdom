@@ -8,13 +8,14 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct RootView: View {
+@MainActor struct RootView: View {
     @ObservedObject var store = SettingsStore.shared
     @ObservedObject var gameData = GameData.shared
     @ObservedObject var server = ServerCheck.shared
     @ObservedObject var log = AppLog.shared
     @ObservedObject var gameCenter = GameCenter.shared
     @ObservedObject var cloud = CloudSave.shared
+    @StateObject private var linkGate = LinkSyncGate()
     @Environment(\.scenePhase) private var scenePhase
 
     enum AppTab: Hashable { case game, log, settings }
@@ -31,6 +32,7 @@ struct RootView: View {
         case phoneSalt
         case phoneImei
         case cloudConflict(SaveSummary, SaveSummary)
+        case linkConflict(SaveSummary, SaveSummary)
     }
 
     @State private var tab: AppTab = .game
@@ -50,7 +52,12 @@ struct RootView: View {
     @State private var started = false
     /** Start the game once the cloud save conflict is answered. */
     @State private var playAfterCloud = false
+    @State private var cloudNeedsLink = false
     @State private var cloudStatus: String?
+    @State private var linkStatus: String?
+    @State private var playAfterLink = false
+    @State private var linkInFlight = false
+    @State private var retryAfterLink = false
 
     private var settings: AppSettings { store.settings }
 
@@ -84,7 +91,9 @@ struct RootView: View {
                 onExportPhone: { if !saveBusy { dialog = .exportPhone } },
                 cloudStatus: cloudStatus ?? lastSyncText,
                 onCloudSave: setCloudSave,
-                onCloudSyncNow: { _ = cloudSync(interactive: true) })
+                onCloudSyncNow: { _ = cloudSync(interactive: true) },
+                linkStatus: linkStatus, onLinkSave: setLinkSave,
+                onLinkSyncNow: { linkSync(interactive: true) })
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 .tag(AppTab.settings)
         }
@@ -105,7 +114,12 @@ struct RootView: View {
         .onOpenURL(perform: openURL)
         .onAppear(perform: startUp)
         .onChange(of: scenePhase) { phase in
+            linkGate.setActive(phase == .active)
             if phase == .active { resume() }
+            else {
+                cancelLinkActions()
+                playAfterCloud = false
+            }
         }
         .onChange(of: gameData.state) { s in
             if case .done(let info) = s {
@@ -115,7 +129,8 @@ struct RootView: View {
         }
         .onChange(of: cloud.externalChanges) { _ in
             // Another device changed the iCloud copy.
-            if !GameHost.shared.running { _ = cloudSync(interactive: false) }
+            if linkInFlight { retryAfterLink = true }
+            else if !GameHost.shared.running { _ = cloudSync(interactive: false) }
         }
         .onChange(of: gameCenter.notice) { n in
             if let n = n {
@@ -134,13 +149,14 @@ struct RootView: View {
     private func startUp() {
         if started { return }
         started = true
+        linkGate.setActive(scenePhase == .active)
         AppPaths.shared.prepare()
         AppLog.d("PhantomKingdom \(RootView.version) started")
         gameData.start()
         if server.state == .unknown { server.check(settings) }
         gameCenter.start()
         imei = Identity.imei()
-        _ = cloudSync(interactive: false)
+        if !cloudSync(interactive: false) { linkSync(interactive: false) }
     }
 
     /** Back in the foreground: identity.cfg may be new, files may have been copied in with the Files app. */
@@ -148,7 +164,9 @@ struct RootView: View {
         if GameHost.shared.running { return }
         imei = Identity.imei()
         gameData.refresh()
-        _ = cloudSync(interactive: false)
+        if linkInFlight { retryAfterLink = true; return }
+        if case .cloudConflict = dialog { cloudNeedsLink = settings.linkSave; return }
+        if !cloudSync(interactive: false) { linkSync(interactive: false) }
     }
 
     private func show(_ text: String) {
@@ -164,7 +182,16 @@ struct RootView: View {
     private func updateSettings(_ transform: (inout AppSettings) -> Void) {
         let before = store.settings
         store.update(transform)
+        if before != store.settings {
+            cancelLinkActions()
+            playAfterCloud = false
+            if linkInFlight { retryAfterLink = true }
+        }
         if before.effectiveHost != store.settings.effectiveHost { server.reset() }
+        if before.linkSaveURL != store.settings.linkSaveURL || before.arenaUser != store.settings.arenaUser {
+            LinkSave.shared.forget()
+            linkStatus = nil
+        }
     }
 
     // MARK: - "Open in" a ZIP archive from another app
@@ -175,6 +202,8 @@ struct RootView: View {
         if gameData.busy {
             show("An import is already running.")
         } else if gameData.info != nil {
+            if case .linkConflict = dialog { cancelLinkActions() }
+            if case .cloudConflict = dialog { playAfterCloud = false; cloudNeedsLink = false }
             dialog = .replaceZip(url)
         } else {
             gameData.importZip(url, removeAfter: RootView.isInbox(url))
@@ -364,8 +393,8 @@ struct RootView: View {
     // MARK: - play
 
     private func play() {
-        if saveBusy {
-            show("Wait for save backup to finish.")
+        if saveBusy || dialog != nil || pickerShown || exportShown {
+            show("Finish the current save operation first.")
             return
         }
         if SaveBackup.shared.hasPending {
@@ -384,20 +413,28 @@ struct RootView: View {
             playAfterCloud = true
             return
         }
-        startGame(game)
+        if settings.linkSave {
+            playAfterLink = true
+            linkSync(interactive: false)
+        } else { startGame(game) }
     }
 
     private func startGame(_ game: GameInfo) {
         let current = settings
+        let token = linkGate.generation
         // Outside of the button's action, from the run loop itself (not the
         // main dispatch queue, which must stay free while SDL runs the run
         // loop): the game runs until it is closed, like SDL's own start on iOS.
+        saveBusy = true
         RunLoop.main.perform {
+            saveBusy = false
+            guard linkGate.permits(token), store.settings == current, dialog == nil,
+                  !pickerShown, !exportShown else { return }
             switch GameLauncher.launch(current, game: game) {
             case .ended:
                 imei = Identity.imei()
                 gameData.refresh()
-                _ = cloudSync(interactive: false)
+                if !cloudSync(interactive: false) { linkSync(interactive: false) }
             case .noData:
                 show("Import the game data first.")
             case .failed(let text):
@@ -421,18 +458,38 @@ struct RootView: View {
     /** Syncs when cloud save is on; true when the player must first answer the conflict dialog. */
     private func cloudSync(interactive: Bool) -> Bool {
         if !settings.cloudSave || saveBusy { return false }
-        return handleCloud(cloud.sync(), interactive: interactive)
+        let conflict = handleCloud(cloud.sync(), interactive: interactive)
+        if conflict { cloudNeedsLink = settings.linkSave }
+        return conflict
     }
 
     private func resolveCloud(keepLocal: Bool) {
         _ = handleCloud(cloud.keep(local: keepLocal), interactive: true)
-        continueAfterCloud()
+        scheduleAfterCloud()
+    }
+
+    private func scheduleAfterCloud() {
+        let token = linkGate.generation
+        presentLater {
+            guard linkGate.permits(token) else { return }
+            continueAfterCloud()
+        }
     }
 
     private func continueAfterCloud() {
-        if !playAfterCloud { return }
+        let shouldPlay = playAfterCloud
+        let shouldSync = cloudNeedsLink
         playAfterCloud = false
-        if let game = gameData.info { startGame(game) }
+        cloudNeedsLink = false
+        switch LinkSyncGate.afterCloud(play: shouldPlay, deferredSync: shouldSync, linkEnabled: settings.linkSave) {
+        case .sync(let play):
+            playAfterLink = play
+            linkSync(interactive: false)
+        case .play:
+            if let game = gameData.info { startGame(game) }
+        case .none:
+            break
+        }
     }
 
     private func handleCloud(_ outcome: CloudOutcome, interactive: Bool) -> Bool {
@@ -462,6 +519,98 @@ struct RootView: View {
         return false
     }
 
+    // MARK: - account-bound PhantomLink save
+
+    private func cancelLinkActions() {
+        linkGate.invalidate()
+        LinkSave.shared.cancelPending()
+        playAfterLink = false
+        if case .linkConflict = dialog { dialog = nil; linkStatus = nil }
+    }
+
+    private func setLinkSave(_ on: Bool) {
+        updateSettings { $0.linkSave = on }
+        if on { linkSync(interactive: true) }
+        else { LinkSave.shared.forget(); linkStatus = nil }
+    }
+
+    private func linkSync(interactive: Bool, choice: Bool? = nil) {
+        guard settings.linkSave, linkGate.active, !saveBusy, !GameHost.shared.running,
+              dialog == nil, !pickerShown, !exportShown else {
+            if choice != nil { LinkSave.shared.cancelPending() }
+            playAfterLink = false
+            return
+        }
+        let captured = settings
+        let token = linkGate.generation
+        saveBusy = true
+        linkInFlight = true
+        linkStatus = "Syncing..."
+        Task { @MainActor in
+            let valid = { store.settings == captured && captured.linkSave && linkGate.permits(token) && !GameHost.shared.running }
+            let outcome: CloudOutcome
+            if let choice = choice {
+                outcome = await LinkSave.shared.keep(captured, local: choice, valid: valid)
+            } else {
+                outcome = await LinkSave.shared.sync(captured, valid: valid)
+            }
+            saveBusy = false
+            linkInFlight = false
+            if retryAfterLink {
+                retryAfterLink = false
+                LinkSave.shared.cancelPending()
+                playAfterLink = false
+                linkStatus = nil
+                if linkGate.active && dialog == nil && !cloudSync(interactive: false) {
+                    linkSync(interactive: false)
+                }
+                return
+            }
+            guard valid() else {
+                LinkSave.shared.cancelPending()
+                playAfterLink = false
+                linkStatus = nil
+                return
+            }
+            switch outcome {
+            case .conflict(let local, let remote):
+                linkStatus = "Choose which save to keep."
+                if dialog == nil && !pickerShown && !exportShown { dialog = .linkConflict(local, remote) }
+                else { LinkSave.shared.cancelPending(); playAfterLink = false }
+            case .downloaded:
+                imei = Identity.imei()
+                linkStatus = "Save restored from PhantomLink."
+                if interactive { show("PhantomLink save restored.") }
+                finishLinkPlay()
+            case .uploaded, .inSync:
+                linkStatus = "Synced."
+                finishLinkPlay()
+            case .failed(let text):
+                linkStatus = "Sync failed: \(text)"
+                if interactive || playAfterLink { show("PhantomLink save: \(text)") }
+                playAfterLink = false
+            default:
+                linkStatus = "Sync unavailable."
+                playAfterLink = false
+            }
+        }
+    }
+
+    private func finishLinkPlay() {
+        if playAfterLink {
+            playAfterLink = false
+            if linkGate.active, dialog == nil, !pickerShown, !exportShown, let game = gameData.info { startGame(game) }
+        }
+    }
+
+    private func scheduleLinkChoice(_ local: Bool) {
+        let token = linkGate.generation
+        presentLater {
+            guard linkGate.permits(token) else { return }
+            linkSync(interactive: true, choice: local)
+        }
+    }
+
     private var lastSyncText: String {
         guard let t = cloud.lastSync else { return "Not synced yet." }
         return "Last synced \(RootView.formatTime(t))."
@@ -489,7 +638,7 @@ struct RootView: View {
         case .exportPhone: return "Export for N-Gage"
         case .phoneSalt: return "Select N-Gage salt file"
         case .phoneImei: return "N-Gage save detected"
-        case .cloudConflict: return "Which save do you want to keep?"
+        case .cloudConflict, .linkConflict: return "Which save do you want to keep?"
         case nil: return ""
         }
     }
@@ -533,10 +682,14 @@ struct RootView: View {
                 phoneImei = ""
                 phoneError = nil
             }
+        case .linkConflict:
+            Button("Use PhantomLink") { scheduleLinkChoice(false) }
+            Button("Keep this \(UIDevice.current.model)'s") { scheduleLinkChoice(true) }
+            Button("Not now", role: .cancel) { LinkSave.shared.cancelPending(); playAfterLink = false }
         case .cloudConflict:
             Button("Use iCloud") { resolveCloud(keepLocal: false) }
             Button("Keep this \(UIDevice.current.model)'s") { resolveCloud(keepLocal: true) }
-            Button("Not now", role: .cancel) { continueAfterCloud() }
+            Button("Not now", role: .cancel) { scheduleAfterCloud() }
         }
     }
 
@@ -554,6 +707,8 @@ struct RootView: View {
             Text("The original save needs the matching 101fd3dd.ini file from the phone's C:\\System\\Shareddata folder. \(phoneError ?? "")")
         case .phoneImei:
             Text("Enter the 15-digit IMEI of the N-Gage that created this save. Import replaces your current save and N-Gage ID." + (phoneError.map { "\n\n\($0)" } ?? ""))
+        case .linkConflict(let local, let remote):
+            Text("This device and PhantomLink have different saves.\n\nThis device: \(RootView.describe(local))\n\nPhantomLink: \(RootView.describe(remote))\n\nChoosing a save replaces the other save and its N-Gage ID. The replaced local save is backed up on this device. The server is checked again before applying your choice.")
         case .cloudConflict(let local, let remote):
             Text("This \(UIDevice.current.model) and iCloud both changed since the last sync.\n\nThis \(UIDevice.current.model): \(RootView.describe(local))\n\niCloud: \(RootView.describe(remote))\n\nThe other save is replaced, together with its N-Gage ID. A replaced save of this \(UIDevice.current.model) is kept as a backup on it.")
         }

@@ -64,7 +64,7 @@ const char *pk_online_room(void) { return s_room; }
 
 bool pk_online_is_ranked_server(bool online, const char *host, const char *room)
 {
-    return online && host && room && !SDL_strcmp(host, "188.68.43.183") && !SDL_strcasecmp(room, "Ranked");
+    return online && host && room && !SDL_strcmp(host, "ngage.mupf.dev") && !SDL_strcasecmp(room, "Ranked");
 }
 
 static void on_snap(void *ud, const pk_snap_msg *m)

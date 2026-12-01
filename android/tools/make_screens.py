@@ -85,7 +85,7 @@ NOTE = '<div class="small" style="margin-top:8px">Use the original game files fr
 def home_ready():
     return play(True) + '<div class="title">Status</div><div class="card">' + \
         row("Game data", "1,248 files, 38.4 MB", "ok") + '<div class="div"></div>' + \
-        row("Server", "188.68.43.183:80 reachable (42 ms)", "ok", "Test") + '<div class="div"></div>' + \
+        row("Server", "ngage.mupf.dev:80 reachable (42 ms)", "ok", "Test") + '<div class="div"></div>' + \
         row("N-Gage Arena account", "kingdomfan", "ok") + '</div>' + \
         '<div class="tb" style="padding:10px 12px">Server and account</div>' + \
         '<div class="title">Game data</div><div class="card"><div style="padding:10px 18px">' + \
@@ -96,7 +96,7 @@ def home_ready():
 def home_start():
     return play(False) + '<div class="title">Status</div><div class="card">' + \
         row("Game data", "Not imported", "off") + '<div class="div"></div>' + \
-        row("Server", "188.68.43.183", "off", "Test") + '<div class="div"></div>' + \
+        row("Server", "ngage.mupf.dev", "off", "Test") + '<div class="div"></div>' + \
         row("N-Gage Arena account", "Not set, needed for online play", "off") + '</div>' + \
         '<div class="tb" style="padding:10px 12px">Server and account</div>' + \
         '<div class="title">Game data</div><div class="card"><div style="padding:10px 18px">' + \
@@ -107,11 +107,11 @@ def home_start():
 def home_importing():
     return play(False) + '<div class="title">Status</div><div class="card">' + \
         row("Game data", "Importing… 612 files, 17.9 MB", "busy", "Cancel") + '<div class="bar"><div></div></div><div class="div"></div>' + \
-        row("Server", "188.68.43.183:80 reachable (38 ms)", "ok", "Test") + '</div>'
+        row("Server", "ngage.mupf.dev:80 reachable (38 ms)", "ok", "Test") + '</div>'
 
 def settings():
     return '<div class="title">Server</div><div class="card"><div style="padding:10px 18px">' + \
-        '<div class="field"><span>Server address</span>188.68.43.183</div><div class="sup">PhantomLink server; empty uses 188.68.43.183</div>' + \
+        '<div class="field"><span>Server address</span>ngage.mupf.dev</div><div class="sup">PhantomLink server; empty uses ngage.mupf.dev</div>' + \
         '<div class="tb" style="color:color-mix(in srgb, var(--on) 38%, transparent);padding:10px 0 4px">Use the default server</div></div></div>' + \
         '<div class="title">N-Gage Arena account</div><div class="card"><div style="padding:10px 18px">' + \
         '<div class="field"><span>User name</span>kingdomfan</div>' + \
@@ -122,9 +122,9 @@ def settings():
         '<div class="small" style="margin-top:4px">PhantomLink binds your Arena account to this number, like to an N-Gage\'s IMEI. It is random and stays the same until the app is uninstalled.</div></div></div>'
 
 def log():
-    lines = [("10:02:11", 3, "PhantomKingdom 0.1.0 started"), ("10:02:11", 2, "Server 188.68.43.183:80 reachable (42 ms)"),
+    lines = [("10:02:11", 3, "PhantomKingdom 0.1.0 started"), ("10:02:11", 2, "Server ngage.mupf.dev:80 reachable (42 ms)"),
              ("10:03:40", 2, "Importing game data from PocketKingdom.zip"), ("10:03:52", 2, "Imported 1248 files (40265318 bytes) from PocketKingdom.zip"),
-             ("10:04:05", 2, "Game started: --data /data/user/0/de.ngagesdk.phantomkingdom/files/game/System/Apps/6RAH --arena-host 188.68.43.183 --arena-user kingdomfan --arena-pass ***")]
+             ("10:04:05", 2, "Game started: --data /data/user/0/de.ngagesdk.phantomkingdom/files/game/System/Apps/6RAH --arena-host ngage.mupf.dev --arena-user kingdomfan --arena-pass ***")]
     col = {3: "var(--onv)", 2: "var(--on)", 1: "var(--busy)", 0: "var(--bad)"}
     body = f'<div style="display:flex;align-items:center;padding:8px 0 0 4px"><div style="flex:1;font-size:22px">Log</div>' \
            f'<div style="padding:12px;color:var(--onv)">{svg("share")}</div><div style="padding:12px;color:var(--onv)">{svg("delete")}</div></div>'

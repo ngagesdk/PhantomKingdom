@@ -135,15 +135,25 @@ struct SaveBackup {
         (try? FileManager.default.attributesOfItem(atPath: paths.save.path))?[.modificationDate] as? Date
     }
 
-    /** Replaces the save and N-Gage ID with the cloud's; the replaced ones are kept in save-before-cloud.zip. */
-    func replaceFromCloud(_ archive: SaveArchive) throws {
+    enum SyncSource {
+        case iCloud, phantomLink
+        var backupName: String {
+            switch self {
+            case .iCloud: return "save-before-cloud.zip"
+            case .phantomLink: return "save-before-phantomlink.zip"
+            }
+        }
+    }
+
+    /** Journal a replacement and retain the prior save separately for each service. */
+    func replaceFromCloud(_ archive: SaveArchive, source: SyncSource = .iCloud) throws {
         try unlocked {
             try recoverUnlocked()
             let fm = FileManager.default
             if fm.fileExists(atPath: paths.save.path) && fm.fileExists(atPath: paths.identity.path) {
                 let previous = SaveArchive(save: try Data(contentsOf: paths.save),
                                            identity: try Data(contentsOf: paths.identity))
-                try atomicWrite(previous.write(), paths.state.appendingPathComponent("save-before-cloud.zip"))
+                try atomicWrite(previous.write(), paths.state.appendingPathComponent(source.backupName))
             }
             try atomicWrite(archive.write(), paths.journal)
             try recoverUnlocked()

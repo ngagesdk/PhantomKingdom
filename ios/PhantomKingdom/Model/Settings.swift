@@ -23,7 +23,7 @@ enum ThemeMode: String, CaseIterable {
 }
 
 /** The public PhantomLink server. */
-let defaultServerHost = "188.68.43.183"
+let defaultServerHost = "ngage.mupf.dev"
 
 /** The Arena's Community service (SOAP over HTTP), see src/net/pk_online.c. */
 let arenaPort: UInt16 = 80
@@ -43,6 +43,8 @@ struct AppSettings: Equatable {
     var smooth: Bool = true
     /** Keep the save and N-Gage ID in iCloud (CloudSave.swift); off by default. */
     var cloudSave: Bool = false
+    var linkSave: Bool = false
+    var linkSaveURL: String = ""
     var theme: ThemeMode = .light
 
     /** The address the game connects to; falls back to the default when the field is empty. */
@@ -153,6 +155,8 @@ final class SettingsStore: ObservableObject {
         defaults.set(s.haptics, forKey: "haptics")
         defaults.set(s.smooth, forKey: "smooth")
         defaults.set(s.cloudSave, forKey: "cloud_save")
+        defaults.set(s.linkSave, forKey: "link_save")
+        defaults.set(s.linkSaveURL, forKey: "link_save_url")
         defaults.set(s.theme.rawValue, forKey: "theme")
         if passChanged { secrets.write("arena_pass", s.arenaPass) }
     }
@@ -166,6 +170,8 @@ final class SettingsStore: ObservableObject {
         s.haptics = d.object(forKey: "haptics") as? Bool ?? def.haptics
         s.smooth = d.object(forKey: "smooth") as? Bool ?? def.smooth
         s.cloudSave = d.object(forKey: "cloud_save") as? Bool ?? def.cloudSave
+        s.linkSave = d.object(forKey: "link_save") as? Bool ?? false
+        s.linkSaveURL = d.string(forKey: "link_save_url") ?? ""
         s.theme = ThemeMode(rawValue: d.string(forKey: "theme") ?? "") ?? def.theme
         return s
     }

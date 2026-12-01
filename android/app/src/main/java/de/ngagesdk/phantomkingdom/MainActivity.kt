@@ -86,6 +86,11 @@ class MainActivity : ComponentActivity() {
     private var afterCloud: (() -> Unit)? = null
     private var cloudStatus by mutableStateOf<String?>(null)
     private var busyRetried = false
+    private var phantomBusyRetried = false
+    private var phantomConflict by mutableStateOf<PhantomLinkSync.Conflict?>(null)
+    private var phantomConflictSettings: AppSettings? = null
+    private var afterPhantom: (() -> Unit)? = null
+    private var phantomStatus by mutableStateOf<String?>(null)
 
     private val exportSave = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) manageSave("Save exported.") { SaveBackup.export(applicationContext, uri) }
@@ -145,9 +150,10 @@ class MainActivity : ComponentActivity() {
         // may have been copied over USB meanwhile.
         imei = Identity.imei(this)
         GameData.refresh(this)
-        // Back from the game, or the app was opened: bring the cloud save up to date.
+        // Sync the independent providers in order, never concurrently.
         busyRetried = false
-        cloudSync(interactive = false)
+        phantomBusyRetried = false
+        cloudSync(interactive = false, retryBusy = true) { phantomSync(interactive = false, retryBusy = true) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -245,6 +251,9 @@ class MainActivity : ComponentActivity() {
                     cloudStatus = cloudStatus ?: lastSyncText(),
                     onCloudSave = ::setCloudSave,
                     onCloudSyncNow = { cloudSync(interactive = true) },
+                    phantomLinkStatus = phantomStatus,
+                    onPhantomLinkSave = ::setPhantomLinkSave,
+                    onPhantomLinkSyncNow = { phantomSync(interactive = true) },
                     contentPadding = padding,
                 )
             }
@@ -341,6 +350,22 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 dismissButton = { TextButton(onClick = { cloudConflict = null; continueAfterCloud() }) { Text("Not now") } },
+            )
+        }
+        phantomConflict?.let { c ->
+            AlertDialog(
+                onDismissRequest = ::cancelPhantomConflict,
+                title = { Text("Which PhantomLink save do you want to keep?") },
+                text = { Text("This phone and PhantomLink both changed.\n\nThis phone: ${describe(c.local)}\n\n" +
+                    "PhantomLink: ${c.remote.name.ifBlank { "Kingdom" }}, ${c.remote.points} points, ${c.remote.loot} loot\n\n" +
+                    "The other save and its N-Gage ID will be replaced; the previous phone save is backed up.") },
+                confirmButton = {
+                    androidx.compose.foundation.layout.Row {
+                        TextButton(onClick = { resolvePhantom(false) }) { Text("Use PhantomLink") }
+                        TextButton(onClick = { resolvePhantom(true) }) { Text("Keep this phone's") }
+                    }
+                },
+                dismissButton = { TextButton(onClick = ::cancelPhantomConflict) { Text("Not now") } },
             )
         }
         if (confirmRemove) {
@@ -526,8 +551,8 @@ class MainActivity : ComponentActivity() {
             manageSave("Interrupted save restore completed. Start the game again.") { SaveBackup.recover(applicationContext) }
             return
         }
-        // The cloud save first, so the game starts from the newest kingdom.
-        cloudSync(interactive = false) { launchGame(settings) }
+        // Each provider reconciles against its own last successful sync.
+        cloudSync(interactive = false) { phantomSync(interactive = false) { launchGame(store.settings.value) } }
     }
 
     private fun launchGame(settings: AppSettings) {
@@ -551,7 +576,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Syncs when cloud save is on; then runs `then` (unless the player must choose first). */
-    private fun cloudSync(interactive: Boolean, then: (() -> Unit)? = null) {
+    private fun cloudSync(interactive: Boolean, retryBusy: Boolean = false, then: (() -> Unit)? = null) {
         if (!store.settings.value.cloudSave || !PlayGamesBridge.cloudSupported()) {
             then?.invoke()
             return
@@ -567,7 +592,7 @@ class MainActivity : ComponentActivity() {
             } finally {
                 saveBusy = false
             }
-            onCloudResult(result, interactive, then)
+            onCloudResult(result, interactive, then, retryBusy)
         }
     }
 
@@ -592,7 +617,7 @@ class MainActivity : ComponentActivity() {
         then?.invoke()
     }
 
-    private fun onCloudResult(result: CloudSync.Result, interactive: Boolean, then: (() -> Unit)?) {
+    private fun onCloudResult(result: CloudSync.Result, interactive: Boolean, then: (() -> Unit)?, retryBusy: Boolean = false) {
         when (result) {
             is CloudSync.Result.Conflict -> {
                 cloudConflict = result
@@ -612,9 +637,10 @@ class MainActivity : ComponentActivity() {
             CloudSync.Result.Busy -> {
                 cloudStatus = "Waiting: the game is still running."
                 // The game's process may still be closing: one more try shortly.
-                if (then == null && !busyRetried) {
+                if ((retryBusy || then == null) && !busyRetried) {
                     busyRetried = true
-                    lifecycleScope.launch { delay(3000); cloudSync(interactive = false) }
+                    lifecycleScope.launch { delay(3000); cloudSync(interactive = false, retryBusy = retryBusy, then = then) }
+                    return
                 }
             }
             is CloudSync.Result.Failed -> {
@@ -622,6 +648,80 @@ class MainActivity : ComponentActivity() {
                 if (interactive || then != null) message = "Cloud save: ${result.message}"
             }
             CloudSync.Result.Disabled -> Unit
+        }
+        then?.invoke()
+    }
+
+    private fun setPhantomLinkSave(on: Boolean) {
+        updateSettings { it.copy(phantomLinkSave = on) }
+        phantomStatus = if (on) "Enter your server's HTTPS sync origin, then tap Sync now." else null
+    }
+
+    private fun phantomSync(interactive: Boolean, retryBusy: Boolean = false, then: (() -> Unit)? = null) {
+        val settings = store.settings.value
+        if (!settings.phantomLinkSave) { then?.invoke(); return }
+        if (saveBusy || phantomConflict != null) {
+            if (then != null) message = "Wait for save sync to finish."
+            return
+        }
+        saveBusy = true
+        lifecycleScope.launch {
+            val result = try { withContext(Dispatchers.IO) { PhantomLinkSync.sync(applicationContext, settings) } }
+            finally { saveBusy = false }
+            if (result == PhantomLinkSync.Result.Busy && retryBusy && !phantomBusyRetried) {
+                phantomBusyRetried = true
+                phantomStatus = "Waiting: the game is still running."
+                delay(3000)
+                phantomSync(interactive = false, retryBusy = true, then = then)
+            } else {
+                onPhantomResult(result, settings, interactive, then)
+            }
+        }
+    }
+
+    private fun resolvePhantom(local: Boolean) {
+        val conflict = phantomConflict ?: return
+        val settings = phantomConflictSettings ?: return
+        phantomConflict = null
+        phantomConflictSettings = null
+        val then = afterPhantom
+        afterPhantom = null
+        if (store.settings.value != settings) {
+            phantomStatus = "Settings changed; sync again."
+            message = phantomStatus
+            return
+        }
+        saveBusy = true
+        lifecycleScope.launch {
+            val result = try { withContext(Dispatchers.IO) { PhantomLinkSync.keep(applicationContext, settings, conflict, local) } }
+            finally { saveBusy = false }
+            onPhantomResult(result, settings, true, then)
+        }
+    }
+
+    private fun cancelPhantomConflict() {
+        phantomConflict = null
+        phantomConflictSettings = null
+        afterPhantom = null
+        phantomStatus = "Save conflict not resolved."
+    }
+
+    private fun onPhantomResult(result: PhantomLinkSync.Result, settings: AppSettings, interactive: Boolean, then: (() -> Unit)?) {
+        when (result) {
+            is PhantomLinkSync.Result.NeedsChoice -> {
+                phantomConflict = result.conflict
+                phantomConflictSettings = settings
+                afterPhantom = then
+                return
+            }
+            PhantomLinkSync.Result.Downloaded -> { imei = Identity.imei(this); phantomStatus = "Save restored from PhantomLink." }
+            PhantomLinkSync.Result.Uploaded -> phantomStatus = "Save uploaded to PhantomLink."
+            PhantomLinkSync.Result.InSync -> phantomStatus = "Save is in sync."
+            PhantomLinkSync.Result.Busy -> phantomStatus = "Waiting: the game is still running."
+            is PhantomLinkSync.Result.Failed -> phantomStatus = "Sync failed: ${result.message}"
+        }
+        if ((interactive || then != null) && (result is PhantomLinkSync.Result.Failed || result is PhantomLinkSync.Result.Busy)) {
+            message = phantomStatus
         }
         then?.invoke()
     }

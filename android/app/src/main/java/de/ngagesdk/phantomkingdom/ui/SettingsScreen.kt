@@ -60,6 +60,9 @@ fun SettingsScreen(
     cloudStatus: String?,
     onCloudSave: (Boolean) -> Unit,
     onCloudSyncNow: () -> Unit,
+    phantomLinkStatus: String?,
+    onPhantomLinkSave: (Boolean) -> Unit,
+    onPhantomLinkSyncNow: () -> Unit,
     contentPadding: PaddingValues,
 ) {
     Column(
@@ -106,6 +109,7 @@ fun SettingsScreen(
                     onValueChange = { v -> onChange { it.copy(arenaUser = v.filterNot { c -> c.isWhitespace() }.take(ARENA_USER_MAX)) } },
                     label = { Text("User name") },
                     singleLine = true,
+                    enabled = !saveBusy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -115,6 +119,7 @@ fun SettingsScreen(
                     onValueChange = { v -> onChange { it.copy(arenaPass = v.take(ARENA_PASS_MAX)) } },
                     label = { Text("Password") },
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    enabled = !saveBusy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -185,6 +190,35 @@ fun SettingsScreen(
                         }
                         TextButton(onClick = onCloudSyncNow, enabled = !saveBusy) { Text("Sync now") }
                     }
+                }
+            }
+        }
+
+        SectionTitle("PhantomLink save")
+        PlainCard {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Sync with PhantomLink", style = MaterialTheme.typography.bodyLarge)
+                        Text("Store your save and N-Gage ID on the server for your existing Arena account. " +
+                            "This is separate from Play Games and requires an HTTPS sync service.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(checked = settings.phantomLinkSave, onCheckedChange = onPhantomLinkSave, enabled = !saveBusy)
+                }
+                if (settings.phantomLinkSave) {
+                    OutlinedTextField(
+                        value = settings.syncServer,
+                        onValueChange = { value -> onChange { it.copy(syncServer = value.trim().take(255)) } },
+                        label = { Text("HTTPS sync server origin") },
+                        placeholder = { Text("https://sync.example.org") },
+                        singleLine = true, enabled = !saveBusy,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    phantomLinkStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    TextButton(onClick = onPhantomLinkSyncNow, enabled = !saveBusy) { Text("Sync now") }
                 }
             }
         }

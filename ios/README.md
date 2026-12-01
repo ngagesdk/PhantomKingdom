@@ -37,14 +37,14 @@ platform.
 
 Tabs: **Game** (play, status, import), **Log**, **Settings**.
 
-| Setting | Goes to the game as | Default |
-|---|---|---|
-| Server address | `--arena-host` (every start) | `188.68.43.183`, also used when the field is empty |
-| Arena user name | `--arena-user` (when set) | empty: the game keeps what `arena.cfg` has |
-| Arena password | `--arena-pass` (when set), kept in the keychain | empty: as above |
-| Game data | `--data <folder with 6rah.app>` | |
-| Vibrate on touch | `--no-haptics` when off | on |
-| Smooth rendering | `--smooth` when on | on |
+| Setting          | Goes to the game as                             | Default                                             |
+| ---------------- | ----------------------------------------------- | --------------------------------------------------- |
+| Server address   | `--arena-host` (every start)                    | `ngage.mupf.dev`, also used when the field is empty |
+| Arena user name  | `--arena-user` (when set)                       | empty: the game keeps what `arena.cfg` has          |
+| Arena password   | `--arena-pass` (when set), kept in the keychain | empty: as above                                     |
+| Game data        | `--data <folder with 6rah.app>`                 |                                                     |
+| Vibrate on touch | `--no-haptics` when off                         | on                                                  |
+| Smooth rendering | `--smooth` when on                              | on                                                  |
 
 Every start also passes `--pref` (the app's support folder, see below) and
 `--fullscreen` (no status bar over the game). Changes apply the next time
@@ -74,12 +74,12 @@ into `game.import/` and replaces `game/` only when it holds a complete data
 set; paths that leave the folder, more than 50 000 files or more than 4 GB
 are refused.
 
-| Folder | Content | In device backups |
-|---|---|---|
-| `Library/Application Support/PhantomKingdom/` | `save.dat`, `identity.cfg`, `arena.cfg` | yes |
-| `Library/Application Support/PhantomKingdom/game/` | imported game data | no |
-| `Library/Application Support/PhantomKingdom-state/` | save restore journal | no |
-| `Documents/6rah/` | game data copied with the Files app | yes |
+| Folder                                              | Content                                 | In device backups |
+| --------------------------------------------------- | --------------------------------------- | ----------------- |
+| `Library/Application Support/PhantomKingdom/`       | `save.dat`, `identity.cfg`, `arena.cfg` | yes               |
+| `Library/Application Support/PhantomKingdom/game/`  | imported game data                      | no                |
+| `Library/Application Support/PhantomKingdom-state/` | save restore journal                    | no                |
+| `Documents/6rah/`                                   | game data copied with the Files app     | yes               |
 
 ## Save backups
 
@@ -109,6 +109,37 @@ The app needs the iCloud capability with **Key-value storage** (entitlement
 `com.apple.developer.ubiquity-kvstore-identifier` in
 `PhantomKingdom.entitlements`). With automatic signing, check under Signing &
 Capabilities that iCloud shows Key-value storage for your team.
+
+## PhantomLink account save
+
+**Settings > PhantomLink save** is separate from iCloud and off by default.
+Enter the explicit HTTPS origin of a trusted PhantomLink save service (for
+example `https://sync.example.org:8443`, without a path), and the existing
+Arena username and password. The Arena game host is not used as a fallback.
+The server must support the save-sync API and have an HTTPS reverse proxy with
+an ordinarily trusted certificate; HTTP and redirects are refused. Basic
+credentials go to the chosen server on each request. The server stores one
+archive containing the save and N-Gage ID per Arena account; it is not an
+encrypted backup and the server operator can read it. Credentials, settings
+and game data are not included in the archive. Turning the switch off stops
+syncing but does not delete the server copy.
+
+The app checks on start/foreground, before and after a game, and on **Sync
+now**, never during a game or another save operation. Local and server changes
+are compared against an account-and-origin-specific last common fingerprint.
+Different changes require a choice. The app checks the server revision and
+local save again when resolving a conflict, and uses conditional writes; if
+either changes or a write fails, sync again to reconcile rather than blindly
+replacing the server copy. A replaced local save and N-Gage ID are journaled
+and saved as `PhantomKingdom-state/save-before-phantomlink.zip`, separately
+from the iCloud replacement backup. Export independent backups; each service
+can overwrite its own retained backup. If both services are enabled they operate
+independently and each may sync the same local save; consider using only one
+to avoid repeated conflicts. After an iCloud conflict is resolved or deferred,
+PhantomLink reconciliation continues, including at startup and on foreground.
+Changing settings or backgrounding cancels pending PhantomLink choices and game
+launches. A failed pre-game sync stops that launch; retry or turn PhantomLink
+sync off to play offline.
 
 ## Controls
 
@@ -154,28 +185,28 @@ To turn it on, create these in App Store Connect (Features > Game Center),
 set `PK_GAME_CENTER = YES` and render the store screenshots again without
 `--no-game-center` (`scripts/make-screens.py`):
 
-| Type | ID | Notes |
-|---|---|---|
-| Achievement | `de.ngagesdk.phantomkingdom.pwn_the_world` | Online Crest |
-| Achievement | `de.ngagesdk.phantomkingdom.pirates_plundered` | treasure 1 |
-| Achievement | `de.ngagesdk.phantomkingdom.down_to_earth` | treasure 2 |
-| Achievement | `de.ngagesdk.phantomkingdom.too_hot_to_handle` | treasure 3 |
-| Achievement | `de.ngagesdk.phantomkingdom.history_repossessed` | treasure 4 |
-| Achievement | `de.ngagesdk.phantomkingdom.desert_oasis` | treasure 5 |
-| Achievement | `de.ngagesdk.phantomkingdom.branch_manager` | treasure 6 |
-| Achievement | `de.ngagesdk.phantomkingdom.heavy_metal_victory` | treasure 7 |
-| Achievement | `de.ngagesdk.phantomkingdom.oblivion_not_today` | treasure 8 |
-| Achievement | `de.ngagesdk.phantomkingdom.master_of_the_lab` | Combine, Vault, Rank Up and Upgrade used |
-| Achievement | `de.ngagesdk.phantomkingdom.cartographer` | all 42 areas visited |
-| Achievement | `de.ngagesdk.phantomkingdom.full_house` | all 49 unit classes owned |
-| Achievement | `de.ngagesdk.phantomkingdom.questing_hero` | ten item-trade quests (progress in tenths) |
-| Achievement | `de.ngagesdk.phantomkingdom.last_one_standing` | won with one surviving unit |
-| Achievement | `de.ngagesdk.phantomkingdom.home_is_defended` | online attacker defeated |
-| Achievement | `de.ngagesdk.phantomkingdom.arena_veteran` | ten ranked wins (progress in tenths) |
-| Achievement | `de.ngagesdk.phantomkingdom.conqueror` | all ten area bosses defeated |
-| Achievement | `de.ngagesdk.phantomkingdom.word_to_your_fabbis` | credits watched to the end |
-| Leaderboard (classic, high score, integer) | `de.ngagesdk.phantomkingdom.ranked_units_owned` | total opponent units Owned in ranked battles |
-| Leaderboard (classic, high score, integer) | `de.ngagesdk.phantomkingdom.ranked_wins` | total ranked wins |
+| Type                                       | ID                                               | Notes                                        |
+| ------------------------------------------ | ------------------------------------------------ | -------------------------------------------- |
+| Achievement                                | `de.ngagesdk.phantomkingdom.pwn_the_world`       | Online Crest                                 |
+| Achievement                                | `de.ngagesdk.phantomkingdom.pirates_plundered`   | treasure 1                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.down_to_earth`       | treasure 2                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.too_hot_to_handle`   | treasure 3                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.history_repossessed` | treasure 4                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.desert_oasis`        | treasure 5                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.branch_manager`      | treasure 6                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.heavy_metal_victory` | treasure 7                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.oblivion_not_today`  | treasure 8                                   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.master_of_the_lab`   | Combine, Vault, Rank Up and Upgrade used     |
+| Achievement                                | `de.ngagesdk.phantomkingdom.cartographer`        | all 42 areas visited                         |
+| Achievement                                | `de.ngagesdk.phantomkingdom.full_house`          | all 49 unit classes owned                    |
+| Achievement                                | `de.ngagesdk.phantomkingdom.questing_hero`       | ten item-trade quests (progress in tenths)   |
+| Achievement                                | `de.ngagesdk.phantomkingdom.last_one_standing`   | won with one surviving unit                  |
+| Achievement                                | `de.ngagesdk.phantomkingdom.home_is_defended`    | online attacker defeated                     |
+| Achievement                                | `de.ngagesdk.phantomkingdom.arena_veteran`       | ten ranked wins (progress in tenths)         |
+| Achievement                                | `de.ngagesdk.phantomkingdom.conqueror`           | all ten area bosses defeated                 |
+| Achievement                                | `de.ngagesdk.phantomkingdom.word_to_your_fabbis` | credits watched to the end                   |
+| Leaderboard (classic, high score, integer) | `de.ngagesdk.phantomkingdom.ranked_units_owned`  | total opponent units Owned in ranked battles |
+| Leaderboard (classic, high score, integer) | `de.ngagesdk.phantomkingdom.ranked_wins`         | total ranked wins                            |
 
 The titles are those of `tools/achievements/achievements.txt`, the images
 can be made with `tools/achievements/pk_achievements.py`. Game Center keeps
@@ -191,15 +222,15 @@ Follow [store/APP_STORE_CONNECT.md](store/APP_STORE_CONNECT.md): every
 field App Store Connect asks for, the age rating and App Privacy answers,
 Game Center setup, upload and updates. Prepared for it:
 
-| Output | Where |
-|---|---|
-| Store texts (en-US, de-DE): name, subtitle, description, keywords, promotional text, release notes, URLs | `fastlane/metadata/` (fastlane deliver layout) |
-| Review notes and contact | `fastlane/metadata/review_information/` |
-| Screenshots: iPhone 1206 x 2622 and 1320 x 2868, iPad 2064 x 2752 | `fastlane/screenshots/en-US/`, made by `scripts/make-screens.py` |
-| App icon 1024 x 1024 (no transparency) | `PhantomKingdom/Assets.xcassets/AppIcon.appiconset`, made by `scripts/make-icon.py` from the provided square icon image |
-| Privacy manifest (required reason APIs, collected data) | `PhantomKingdom/PrivacyInfo.xcprivacy` |
-| Privacy policy | [PRIVACY.md](PRIVACY.md) |
-| fastlane configuration | `fastlane/Appfile`, `fastlane/Deliverfile` |
+| Output                                                                                                   | Where                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Store texts (en-US, de-DE): name, subtitle, description, keywords, promotional text, release notes, URLs | `fastlane/metadata/` (fastlane deliver layout)                                                                          |
+| Review notes and contact                                                                                 | `fastlane/metadata/review_information/`                                                                                 |
+| Screenshots: iPhone 1206 x 2622 and 1320 x 2868, iPad 2064 x 2752                                        | `fastlane/screenshots/en-US/`, made by `scripts/make-screens.py`                                                        |
+| App icon 1024 x 1024 (no transparency)                                                                   | `PhantomKingdom/Assets.xcassets/AppIcon.appiconset`, made by `scripts/make-icon.py` from the provided square icon image |
+| Privacy manifest (required reason APIs, collected data)                                                  | `PhantomKingdom/PrivacyInfo.xcprivacy`                                                                                  |
+| Privacy policy                                                                                           | [PRIVACY.md](PRIVACY.md)                                                                                                |
+| fastlane configuration                                                                                   | `fastlane/Appfile`, `fastlane/Deliverfile`                                                                              |
 
 - Bundle ID `de.ngagesdk.phantomkingdom`, version from `MARKETING_VERSION`
   (1.5.0, like the Android app), build number from `CURRENT_PROJECT_VERSION`.
@@ -211,15 +242,15 @@ Game Center setup, upload and updates. Prepared for it:
 
 ## Layout
 
-| Folder or file | Content |
-|---|---|
-| `PhantomKingdom.xcodeproj` | Xcode project: app and unit tests |
-| `PhantomKingdom/Model/` | import (`GameData`, `ZipArchive`), settings, server test, log, save backups, cloud save (`CloudSave`), game start (`GameLauncher`, `GameHost`), Game Center |
-| `PhantomKingdom/UI/` | start screen user interface |
-| `PhantomKingdom/Assets.xcassets` | icon, logo, colours |
-| `PhantomKingdomTests/` | unit tests |
-| `scripts/build-engine.sh` | the CMake build phase |
-| `scripts/make-icon.py`, `scripts/make-screens.py` | app icon and store screenshots |
-| `fastlane/` | store texts, screenshots, fastlane configuration |
-| `store/APP_STORE_CONNECT.md` | App Store Connect walkthrough |
-| `PRIVACY.md` | privacy policy |
+| Folder or file                                    | Content                                                                                                                                                     |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PhantomKingdom.xcodeproj`                        | Xcode project: app and unit tests                                                                                                                           |
+| `PhantomKingdom/Model/`                           | import (`GameData`, `ZipArchive`), settings, server test, log, save backups, cloud save (`CloudSave`), game start (`GameLauncher`, `GameHost`), Game Center |
+| `PhantomKingdom/UI/`                              | start screen user interface                                                                                                                                 |
+| `PhantomKingdom/Assets.xcassets`                  | icon, logo, colours                                                                                                                                         |
+| `PhantomKingdomTests/`                            | unit tests                                                                                                                                                  |
+| `scripts/build-engine.sh`                         | the CMake build phase                                                                                                                                       |
+| `scripts/make-icon.py`, `scripts/make-screens.py` | app icon and store screenshots                                                                                                                              |
+| `fastlane/`                                       | store texts, screenshots, fastlane configuration                                                                                                            |
+| `store/APP_STORE_CONNECT.md`                      | App Store Connect walkthrough                                                                                                                               |
+| `PRIVACY.md`                                      | privacy policy                                                                                                                                              |

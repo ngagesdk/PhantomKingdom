@@ -35,6 +35,18 @@ class SettingsStoreTest {
         } as SharedPreferences
     }
 
+    @Test fun phantomLinkSaveDefaultsOffAndPersistsIndependently() {
+        val prefs = preferences()
+        val store = SettingsStore(prefs)
+        assertFalse(store.settings.value.phantomLinkSave)
+        assertFalse(store.settings.value.cloudSave)
+        store.update { it.copy(phantomLinkSave = true, syncServer = "https://sync.example.org") }
+        val restored = SettingsStore(prefs).settings.value
+        assertTrue(restored.phantomLinkSave)
+        assertFalse(restored.cloudSave)
+        org.junit.Assert.assertEquals("https://sync.example.org", restored.syncServer)
+    }
+
     @Test fun existingSettingsDefaultToSmoothAndPersistBothChoices() {
         val prefs = preferences()
         val store = SettingsStore(prefs)

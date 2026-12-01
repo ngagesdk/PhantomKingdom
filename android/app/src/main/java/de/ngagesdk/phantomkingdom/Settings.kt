@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
 /** The public PhantomLink server. */
-const val DEFAULT_SERVER_HOST = "188.68.43.183"
+const val DEFAULT_SERVER_HOST = "ngage.mupf.dev"
 
 /** The Arena's Community service (SOAP over HTTP), see src/net/pk_online.c. */
 const val ARENA_PORT = 80
@@ -31,6 +31,8 @@ data class AppSettings(
     val smooth: Boolean = true,
     /** Keep the save and N-Gage ID in Play Games saved games (CloudSave.kt); off by default. */
     val cloudSave: Boolean = false,
+    val phantomLinkSave: Boolean = false,
+    val syncServer: String = "",
     val theme: ThemeMode = ThemeMode.LIGHT,
 ) {
     /** The address the game connects to; falls back to the default when the field is empty. */
@@ -71,6 +73,8 @@ class SettingsStore internal constructor(private val prefs: SharedPreferences) {
             .putBoolean("haptics", s.haptics)
             .putBoolean("smooth", s.smooth)
             .putBoolean("cloud_save", s.cloudSave)
+            .putBoolean("phantomlink_save", s.phantomLinkSave)
+            .putString("sync_server", s.syncServer)
             .putString("theme", s.theme.name)
             .apply()
     }
@@ -84,6 +88,8 @@ class SettingsStore internal constructor(private val prefs: SharedPreferences) {
             haptics = prefs.getBoolean("haptics", d.haptics),
             smooth = prefs.getBoolean("smooth", d.smooth),
             cloudSave = prefs.getBoolean("cloud_save", d.cloudSave),
+            phantomLinkSave = prefs.getBoolean("phantomlink_save", d.phantomLinkSave),
+            syncServer = prefs.getString("sync_server", null) ?: d.syncServer,
             theme = runCatching { ThemeMode.valueOf(prefs.getString("theme", null) ?: "") }.getOrDefault(d.theme),
         )
     }

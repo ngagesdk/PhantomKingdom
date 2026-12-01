@@ -17,7 +17,7 @@ import java.util.zip.ZipOutputStream
 internal class GameRunningException : IOException("Close the game completely before managing saves.")
 
 internal object SaveBackup {
-    private fun <T> locked(context: Context, action: () -> T): T {
+    internal fun <T> locked(context: Context, action: () -> T): T {
         RandomAccessFile(File(context.noBackupFilesDir, "game.lock"), "rw").use { file ->
             val lock = try { file.channel.tryLock() } catch (_: OverlappingFileLockException) { null }
                 ?: throw GameRunningException()
@@ -113,17 +113,24 @@ internal object SaveBackup {
     }
 
     /** This device's save and N-Gage ID, or null when there is no saved game yet. */
-    fun readLocal(context: Context): SaveArchive? = locked(context) {
+    fun readLocal(context: Context): SaveArchive? = locked(context) { readLocalLocked(context) }
+
+    fun readLocalLocked(context: Context, requireIdentity: Boolean = false): SaveArchive? {
         recoverLocked(context)
         val save = File(context.filesDir, "save.dat")
         val identity = File(context.filesDir, "identity.cfg")
-        if (!save.isFile || !identity.isFile) null else currentSave(context)
+        if (requireIdentity && save.isFile && !identity.isFile) throw IOException("The local save has no N-Gage ID. Restore a backup before syncing.")
+        return if (!save.isFile || !identity.isFile) null else currentSave(context)
     }
 
     fun localModified(context: Context): Long = File(context.filesDir, "save.dat").lastModified()
 
-    /** Replaces the save and N-Gage ID with the cloud's; the replaced ones are kept in save-before-cloud.zip. */
-    fun replaceFromCloud(context: Context, archive: SaveArchive) = locked(context) {
+    /** Replaces the save and N-Gage ID, preserving the previous copy. */
+    fun replaceFromCloud(context: Context, archive: SaveArchive, backupName: String = "save-before-cloud.zip") = locked(context) {
+        replaceFromCloudLocked(context, archive, backupName)
+    }
+
+    fun replaceFromCloudLocked(context: Context, archive: SaveArchive, backupName: String) {
         recoverLocked(context)
         val save = File(context.filesDir, "save.dat")
         val identity = File(context.filesDir, "identity.cfg")
@@ -131,7 +138,7 @@ internal object SaveBackup {
             val previous = ByteArrayOutputStream().also {
                 SaveArchive(save.readBytes(), identity.readBytes()).write(it)
             }.toByteArray()
-            atomicWrite(AtomicFile(File(context.noBackupFilesDir, "save-before-cloud.zip")), previous)
+            atomicWrite(AtomicFile(File(context.noBackupFilesDir, backupName)), previous)
         }
         val bytes = ByteArrayOutputStream().also { archive.write(it) }.toByteArray()
         atomicWrite(journal(context), bytes)

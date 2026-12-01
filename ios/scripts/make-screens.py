@@ -142,7 +142,7 @@ GC = ('<div class="title">Game Center</div><div class="btns"><div class="outl" s
 def home_ready(model):
     return (play(True) + GC + '<div class="title">Status</div><div class="card">' +
             row("Game data", "1,248 files, 40.3 MB", "ok") + '<div class="div"></div>' +
-            row("Server", "188.68.43.183:80 reachable (42 ms)", "ok", "Test") + '<div class="div"></div>' +
+            row("Server", "ngage.mupf.dev:80 reachable (42 ms)", "ok", "Test") + '<div class="div"></div>' +
             row("N-Gage Arena account", "kingdomfan", "ok") + '</div>' +
             '<div class="link" style="padding:10px 4px">Server and account</div>' +
             '<div class="title">Game data</div><div class="card"><div style="padding:10px 18px">' +
@@ -154,7 +154,7 @@ def home_ready(model):
 def home_start(model):
     return (play(False) + GC + '<div class="title">Status</div><div class="card">' +
             row("Game data", "Not imported", "off") + '<div class="div"></div>' +
-            row("Server", "188.68.43.183", "off", "Test") + '<div class="div"></div>' +
+            row("Server", "ngage.mupf.dev", "off", "Test") + '<div class="div"></div>' +
             row("N-Gage Arena account", "Not set, needed for online play", "off") + '</div>' +
             '<div class="link" style="padding:10px 4px">Server and account</div>' +
             '<div class="title">Game data</div><div class="card"><div style="padding:10px 18px">' +
@@ -166,7 +166,7 @@ def home_start(model):
 def home_importing(model):
     return (play(False) + GC + '<div class="title">Status</div><div class="card">' +
             row("Game data", "Importing… 612 files, 17.9 MB", "busy", "Cancel") + '<div class="spinner"></div><div class="div"></div>' +
-            row("Server", "188.68.43.183:80 reachable (38 ms)", "ok", "Test") + '<div class="div"></div>' +
+            row("Server", "ngage.mupf.dev:80 reachable (38 ms)", "ok", "Test") + '<div class="div"></div>' +
             row("N-Gage Arena account", "kingdomfan", "ok") + '</div>' +
             '<div class="link" style="padding:10px 4px">Server and account</div>')
 
@@ -177,8 +177,8 @@ def settings(model):
         return f'<div class="sh">{head}</div><div class="group">{"".join(cells)}</div>{f}'
     cell = lambda inner, style="": f'<div class="cell" style="{style}">{inner}</div>'
     return ('<div class="sec"><div class="logo"><img src="logo.png"></div>' +
-            sec("Server", [cell("188.68.43.183"), cell('<span style="color:var(--dis)">Use the default server</span>')],
-                "PhantomLink server; empty uses 188.68.43.183") +
+            sec("Server", [cell("ngage.mupf.dev"), cell('<span style="color:var(--dis)">Use the default server</span>')],
+                "PhantomLink server; empty uses ngage.mupf.dev") +
             sec("N-Gage Arena account", [cell("kingdomfan"), cell("••••••••")],
                 "Your account on the PhantomLink server, for N-Gage Arena in the game's title menu. Passed to the game on startup; "
                 "an account is automatically created on first login.") +
@@ -196,11 +196,11 @@ def settings(model):
 def log(model):
     lines = [("10:02:11", 3, "PhantomKingdom 1.5.0 started")] + \
         ([("10:02:11", 2, "Game Center: signed in")] if GAME_CENTER else []) + [
-             ("10:02:12", 2, "Server 188.68.43.183:80 reachable (42 ms)"),
+             ("10:02:12", 2, "Server ngage.mupf.dev:80 reachable (42 ms)"),
              ("10:03:40", 2, "Importing game data from PocketKingdom.zip"),
              ("10:03:52", 2, "Imported 1248 files (40265318 bytes) from PocketKingdom.zip"),
              ("10:04:05", 2, "Game started: --data /var/mobile/Containers/Data/Application/PhantomKingdom/game/System/Apps/6RAH "
-                             "--arena-host 188.68.43.183 --arena-user kingdomfan --arena-pass *** --smooth --fullscreen"),
+                             "--arena-host ngage.mupf.dev --arena-user kingdomfan --arena-pass *** --smooth --fullscreen"),
              ("10:41:37", 2, "Game closed (exit code 0)")]
     col = {3: "var(--onv)", 2: "var(--on)", 1: "var(--busy)", 0: "var(--bad)"}
     body = (f'<div style="display:flex;align-items:center;padding:8px 0 4px 4px"><div style="flex:1;font-size:22px">Log</div>'

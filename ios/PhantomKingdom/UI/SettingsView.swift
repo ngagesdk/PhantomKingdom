@@ -20,6 +20,9 @@ struct SettingsView: View {
     let cloudStatus: String?
     let onCloudSave: (Bool) -> Void
     let onCloudSyncNow: () -> Void
+    let linkStatus: String?
+    let onLinkSave: (Bool) -> Void
+    let onLinkSyncNow: () -> Void
 
     /** Local text state, so a half-typed address is not replaced while typing. */
     @State private var host = ""
@@ -135,6 +138,25 @@ struct SettingsView: View {
             .disabled(saveBusy)
 
             Section {
+                Toggle("Sync with PhantomLink", isOn: Binding(get: { settings.linkSave }, set: onLinkSave))
+                TextField("https://sync.example.org", text: Binding(
+                    get: { settings.linkSaveURL }, set: { v in update { $0.linkSaveURL = v } }))
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel("PhantomLink save server HTTPS origin")
+                if settings.linkSave {
+                    if let status = linkStatus { Text(status).font(.footnote).foregroundColor(p.onSurfaceVariant) }
+                    Button("Sync now", action: onLinkSyncNow)
+                }
+            } header: {
+                Text("PhantomLink save")
+            } footer: {
+                Text("Optional and separate from iCloud. Enter the HTTPS origin of a trusted sync server and existing Arena credentials. The server receives your save and N-Gage ID. Sync runs only outside the game.")
+            }
+            .disabled(saveBusy)
+
+            Section {
                 Toggle(isOn: Binding(get: { settings.smooth }, set: { on in update { $0.smooth = on } })) {
                     Text("Smooth rendering")
                 }
@@ -169,6 +191,7 @@ struct SettingsView: View {
                     .padding(.top, 20)
             }
         }
+        .disabled(saveBusy)
         .scrollContentBackground(.hidden)
         .background(p.background.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)

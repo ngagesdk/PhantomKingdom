@@ -46,8 +46,9 @@ stays the same until the app is uninstalled.
   the game takes. Gamepads and keyboards work too.
 - Imports your game data from a ZIP archive or a folder, without any
   storage permission.
-- Save games in the original format, included in Android backups, with an
-  optional cloud save through Google Play Games (Google Play version).
+- Save games in the original format, included in Android backups, with optional
+  independent sync through PhantomLink or Google Play Games (Google Play version).
+  PhantomLink sync requires an existing account and an HTTPS-enabled server.
 
 ## Quickstart
 

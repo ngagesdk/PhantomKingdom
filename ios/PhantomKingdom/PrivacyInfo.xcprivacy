@@ -15,7 +15,7 @@
 
   Collected data: the Arena user name and the app's random N-Gage ID (User
   ID) and the kingdom's game data (Gameplay Content) go to the PhantomLink
-  server for online play. Linked to the user, used for app functionality,
+  server for online play and optionally for account save sync. Linked to the user, used for app functionality,
   no tracking. Game Center data is handled by Apple.
 -->
 <plist version="1.0">

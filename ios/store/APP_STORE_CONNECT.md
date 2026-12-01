@@ -100,7 +100,9 @@ Apple counts data as collected when it leaves the device and is kept by you
 or your partners. If neither you nor a partner operates the default server
 and you prefer "Data Not Collected", remove `NSPrivacyCollectedDataTypes`
 from the privacy manifest too, so the two agree. Game Center data is
-Apple's and is not declared. The imported game files stay on the device.
+Apple's and is not declared. The imported game files stay on the device. Optional PhantomLink save sync
+transmits the save and N-Gage ID to the server selected by the player; assess
+the operator and retention when completing App Privacy.
 
 ## 6. Game Center (Features > Game Center), later
 

@@ -17,14 +17,14 @@ The APK contains the program, the font files and the artwork, no game data.
 
 Tabs: **Game** (play, status, import), **Log**, **Settings**.
 
-| Setting | Goes to the game as | Default |
-|---|---|---|
-| Server address | `--arena-host` (every start) | `188.68.43.183`, also used when the field is empty |
-| Arena user name | `--arena-user` (when set) | empty: the game keeps what `arena.cfg` has |
-| Arena password | `--arena-pass` (when set) | empty: as above |
-| Imported game data | `--data <folder with 6rah.app>` | not passed for data copied over USB |
-| Vibrate on touch | `--no-haptics` when off | on |
-| Smooth rendering | `--smooth` when on | on |
+| Setting            | Goes to the game as             | Default                                             |
+| ------------------ | ------------------------------- | --------------------------------------------------- |
+| Server address     | `--arena-host` (every start)    | `ngage.mupf.dev`, also used when the field is empty |
+| Arena user name    | `--arena-user` (when set)       | empty: the game keeps what `arena.cfg` has          |
+| Arena password     | `--arena-pass` (when set)       | empty: as above                                     |
+| Imported game data | `--data <folder with 6rah.app>` | not passed for data copied over USB                 |
+| Vibrate on touch   | `--no-haptics` when off         | on                                                  |
+| Smooth rendering   | `--smooth` when on              | on                                                  |
 
 Smooth rendering interpolates movement and transitions without changing the game
 speed. Changes apply the next time the game starts.
@@ -111,6 +111,26 @@ changed, the app shows both kingdoms (name, points, loot, time) and asks which
 one to keep. A save of this phone that the cloud save replaces is kept in
 `no_backup/save-before-cloud.zip`. Cloud save is not in GitHub APKs.
 
+## PhantomLink save sync
+
+**Settings > PhantomLink save** separately opts in to storing your save and
+N-Gage ID on a PhantomLink server, including in GitHub APKs. Enter the HTTPS
+origin provided by the server operator and your existing Arena account; first
+create that account by logging in through the game. The server must have its
+optional sync service enabled behind HTTPS. The default Arena IP does not imply
+that a sync service is available. The archive is accessible to the server
+operator and is not encrypted at rest. Do not send credentials to an untrusted
+server. Turning the option off stops syncing but does not delete the server copy.
+Ask the operator about deletion and backups.
+
+Sync runs on the start screen, before play and with **Sync now**, never while
+the game runs. The app tracks the last successful sync separately per server
+and account, and asks when both copies changed. Conditional writes prevent
+concurrent devices from silently overwriting one another. A replaced local copy
+is kept in `no_backup/save-before-phantomlink.zip`. Play Games sync remains a
+separate option with its own history; when both are enabled, they run in order
+and can each ask about conflicts. Keep an independent backup as well.
+
 ## Controls
 
 Touch: tap a menu entry, list row or button to choose it, swipe to scroll,
@@ -193,15 +213,15 @@ Follow [store/PLAY_CONSOLE.md](store/PLAY_CONSOLE.md). Privacy policy:
 Everything is made from the two provided PhantomKingdom images by
 `tools/make_assets.py`; no new artwork:
 
-| Output | From |
-|---|---|
-| `res/drawable-nodpi/logo.png` (start screen header) | the wordmark; a transparent gap in its outline is filled black |
-| adaptive icon foreground | the ghost-and-wordmark sticker, cut out along its outline, sized to the 66 dp safe zone, soft shadow |
-| adaptive icon background | a plain patch of the cloth above the sticker |
-| themed (monochrome) icon | the sticker's letters, ghost and speed lines |
-| `mipmap-*/ic_launcher.png`, `ic_launcher_round.png` | both layers flattened, for Android 7 (minSdk 24) |
-| store `icon.png` 512 x 512, `ic_launcher-playstore.png` | the square icon image, scaled |
-| store `featureGraphic.png` 1024 x 500 | wordmark and tagline, laid out like PhantomLink's |
+| Output                                                  | From                                                                                                 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `res/drawable-nodpi/logo.png` (start screen header)     | the wordmark; a transparent gap in its outline is filled black                                       |
+| adaptive icon foreground                                | the ghost-and-wordmark sticker, cut out along its outline, sized to the 66 dp safe zone, soft shadow |
+| adaptive icon background                                | a plain patch of the cloth above the sticker                                                         |
+| themed (monochrome) icon                                | the sticker's letters, ghost and speed lines                                                         |
+| `mipmap-*/ic_launcher.png`, `ic_launcher_round.png`     | both layers flattened, for Android 7 (minSdk 24)                                                     |
+| store `icon.png` 512 x 512, `ic_launcher-playstore.png` | the square icon image, scaled                                                                        |
+| store `featureGraphic.png` 1024 x 500                   | wordmark and tagline, laid out like PhantomLink's                                                    |
 
     python3 tools/make_assets.py phantom-kingdom-icon.png wordmark.png .
     python3 tools/make_screens.py fastlane/metadata/android/en-US/images/phoneScreenshots
@@ -213,12 +233,12 @@ before publishing (`adb exec-out screencap -p > shot.png`). Store texts
 
 ## Layout
 
-| Folder or file | Content |
-|---|---|
-| `app/src/main/java/de/ngagesdk/phantomkingdom/PocketKingdomActivity.java` | the game (SDL) |
-| `app/src/main/java/de/ngagesdk/phantomkingdom/*.kt` | start screen: import (`GameData`), settings, launch (`GameLauncher`), server test, log |
-| `app/src/main/java/de/ngagesdk/phantomkingdom/ui/` | start screen user interface |
-| `app/src/main/res/` | icons, logo, theme, backup rules |
-| `fastlane/metadata/android/` | store texts, icon, feature graphic, screenshots |
-| `store/PLAY_CONSOLE.md` | Play Console walkthrough |
-| `tools/` | asset and screenshot generators (Python, Pillow, SciPy, Playwright) |
+| Folder or file                                                            | Content                                                                                |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `app/src/main/java/de/ngagesdk/phantomkingdom/PocketKingdomActivity.java` | the game (SDL)                                                                         |
+| `app/src/main/java/de/ngagesdk/phantomkingdom/*.kt`                       | start screen: import (`GameData`), settings, launch (`GameLauncher`), server test, log |
+| `app/src/main/java/de/ngagesdk/phantomkingdom/ui/`                        | start screen user interface                                                            |
+| `app/src/main/res/`                                                       | icons, logo, theme, backup rules                                                       |
+| `fastlane/metadata/android/`                                              | store texts, icon, feature graphic, screenshots                                        |
+| `store/PLAY_CONSOLE.md`                                                   | Play Console walkthrough                                                               |
+| `tools/`                                                                  | asset and screenshot generators (Python, Pillow, SciPy, Playwright)                    |

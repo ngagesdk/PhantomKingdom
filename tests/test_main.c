@@ -34,13 +34,13 @@ static int g_fail, g_run;
 
 static void test_ranked_server(void)
 {
-    CHECK(pk_online_is_ranked_server(true, "188.68.43.183", "Ranked"));
-    CHECK(pk_online_is_ranked_server(true, "188.68.43.183", "ranked"));
-    CHECK(!pk_online_is_ranked_server(false, "188.68.43.183", "Ranked"));
-    CHECK(!pk_online_is_ranked_server(true, "188.68.43.183", "Scrimmage"));
+    CHECK(pk_online_is_ranked_server(true, "ngage.mupf.dev", "Ranked"));
+    CHECK(pk_online_is_ranked_server(true, "ngage.mupf.dev", "ranked"));
+    CHECK(!pk_online_is_ranked_server(false, "ngage.mupf.dev", "Ranked"));
+    CHECK(!pk_online_is_ranked_server(true, "ngage.mupf.dev", "Scrimmage"));
     CHECK(!pk_online_is_ranked_server(true, "localhost", "Ranked"));
     CHECK(!pk_online_is_ranked_server(true, NULL, "Ranked"));
-    CHECK(!pk_online_is_ranked_server(true, "188.68.43.183", NULL));
+    CHECK(!pk_online_is_ranked_server(true, "ngage.mupf.dev", NULL));
 }
 
 static void test_luhn(void)
