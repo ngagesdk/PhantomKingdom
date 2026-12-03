@@ -36,9 +36,9 @@ bool pk_app_load(void)
     pk_app_unload();
     P.file = (Uint8 *)pk_fs_load("6rah.app", &P.size);
     if (!P.file || P.size < 0x7c) {
-        PK_ERROR("app: 6rah.app not found in the data directory");
+        PK_ERROR("app: 6rah.app is missing, unreadable, or too short");
         pk_app_unload();
-        return false;
+        return SDL_SetError("6RAH.APP is missing, unreadable, or too short.");
     }
     uid3 = rd32(P.file + 0x08);
     sig = rd32(P.file + 0x10);
@@ -49,7 +49,7 @@ bool pk_app_load(void)
     if (sig != E32_SIGNATURE || code_base != PK_APP_CODE_BASE || (size_t)code_off + code_size > P.size) {
         PK_ERROR("app: 6rah.app is not an uncompressed EPOC executable");
         pk_app_unload();
-        return false;
+        return SDL_SetError("6RAH.APP is not a valid uncompressed EPOC executable.");
     }
     for (i = 0; i < SDL_arraysize(k_versions); i++) {
         if (k_versions[i].uid3 == uid3 && k_versions[i].code_checksum == cksum) {
@@ -57,9 +57,10 @@ bool pk_app_load(void)
         }
     }
     if (!P.ver) {
-        PK_ERROR("app: unsupported build (uid3 0x%08x, code checksum 0x%08x)", uid3, cksum);
+        PK_ERROR("app: unsupported build (uid3 0x%08x, code checksum 0x%08x)", (unsigned int)uid3, (unsigned int)cksum);
         pk_app_unload();
-        return false;
+        return SDL_SetError("Unsupported 6RAH.APP (UID3 %08x, checksum %08x). Expected Pocket Kingdom v. 110804.",
+                            (unsigned int)uid3, (unsigned int)cksum);
     }
     P.code = P.file + code_off;
     P.code_size = code_size;

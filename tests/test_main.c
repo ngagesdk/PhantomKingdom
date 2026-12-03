@@ -400,6 +400,28 @@ static void test_floor_continuation(void)
     }
     pk_fs_set_pref_dir(dir);
     ok = pk_fs_init(dir) && ok;
+    if (ok) {
+        size_t app_len = 0;
+        SDL_snprintf(path, sizeof(path), "%s/6rah.app", dir);
+        app = (Uint8 *)SDL_LoadFile(path, &app_len);
+        CHECK(app != NULL && app_len == header_size + code_size);
+        if (app && app_len == header_size + code_size) {
+            put32(app + 0x10, 0);
+            ok = SDL_SaveFile(path, app, app_len);
+            CHECK(ok && !pk_app_load());
+            CHECK(SDL_strstr(SDL_GetError(), "uncompressed EPOC") != NULL);
+            put32(app + 0x10, 0x434f5045);
+            put32(app + 0x18, 0);
+            ok = SDL_SaveFile(path, app, app_len) && ok;
+            CHECK(ok && !pk_app_load());
+            CHECK(SDL_strstr(SDL_GetError(), "Unsupported 6RAH.APP") != NULL);
+            put32(app + 0x18, 0x19024f41);
+            ok = SDL_SaveFile(path, app, app_len) && ok;
+        } else {
+            ok = false;
+        }
+        SDL_free(app);
+    }
     ok = pk_app_load() && ok;
     CHECK(ok);
     if (ok) {

@@ -401,11 +401,21 @@ int main(int argc, char **argv)
         return 2;
     }
     pk_fs_set_language((pk_language)opt.lang);
-    if (!pk_app_load() || !pk_gfx_init() || !pk_font_init()) {
-        pk_platform_error("Pocket Kingdom",
-                          "The game data could not be read. This build supports the 6RAH.APP of\n"
-                          "Pocket Kingdom v. 110804. Builds without the built-in font also need\n"
-                          "ceurope.gdr in the data folder. See the log for details.");
+    if (!pk_app_load()) {
+        SDL_snprintf(missing, sizeof(missing), "Game executable error: %s", SDL_GetError());
+        pk_platform_error("Pocket Kingdom", missing);
+        SDL_Quit();
+        return 3;
+    }
+    if (!pk_gfx_init()) {
+        pk_platform_error("Pocket Kingdom", "Could not load the game graphics. Check that pokekin.mbm and "
+                          "pokeport.mbm are readable, valid files copied from your game.");
+        SDL_Quit();
+        return 3;
+    }
+    if (!pk_font_init()) {
+        pk_platform_error("Pocket Kingdom", "Could not load the fonts. Check that the application's "
+                          "assets/fonts folder is available, or place a valid ceurope.gdr in the game data folder.");
         SDL_Quit();
         return 3;
     }

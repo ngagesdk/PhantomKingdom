@@ -26,17 +26,24 @@ downloaded and built automatically (FetchContent).
 ### Nintendo 3DS (experimental)
 
 Install devkitPro's devkitARM, libctru and 3DS tools, plus CMake, Ninja and
-Git. For example, in WSL with devkitPro installed at `/opt/devkitpro`:
+Git. The 3DS cloud-save backend also requires the devkitPro packages
+`3ds-curl`, `3ds-mbedtls` and `3ds-zlib`. For example, in WSL with devkitPro
+installed at `/opt/devkitpro`:
 
 ```sh
+sudo dkp-pacman -S 3ds-curl 3ds-mbedtls 3ds-zlib
 export DEVKITPRO=/opt/devkitpro
 export DEVKITARM=$DEVKITPRO/devkitARM
 cmake -S . -B build-3ds -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/3DS.cmake" \
   -DCMAKE_BUILD_TYPE=Release -DPK_BUILD_TESTS=OFF
 cmake --build build-3ds --target SDL3_net-static
-cmake --build build-3ds --target PhantomKingdom
+cmake --build build-3ds --target PhantomKingdom_3dsx
 ```
+
+The 3DSX includes the fallback font files in RomFS. Copy the contents of
+`System/Apps/6RAH` from your own game to `3ds/PocketKingdom/6rah/` on the
+SD card; neither `ceurope.gdr` nor `game.id` is required.
 
 The `SDL3_net-static` target includes a libctru wrapper around SDL3_net
 3.2.0. It owns the SOC service and its 1 MiB aligned buffer between the

@@ -20,7 +20,10 @@ complete data set it shows which files are missing and exits.
 On Android the data goes into the app's folder, see
 [android/README.md](../android/README.md). On iOS it is imported on the
 start screen or copied into the app's folder with the Files app, see
-[ios/README.md](../ios/README.md).
+[ios/README.md](../ios/README.md). On 3DS copy the contents of `6RAH`
+into `3ds/PocketKingdom/6rah/` on the SD card. The 3DSX includes the
+fallback fonts, so `ceurope.gdr` is optional there too. `game.id` is also
+optional; it only supplies the version text shown during loading.
 
 ## Save games
 

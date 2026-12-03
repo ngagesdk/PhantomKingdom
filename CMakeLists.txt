@@ -249,6 +249,16 @@ if(PK_BUILD_TESTS)
 endif()
 
 if (NINTENDO_3DS)
+  include(dkp-asset-folder)
+  set(PK_ROMFS_DIR "${CMAKE_CURRENT_BINARY_DIR}/romfs")
+  file(MAKE_DIRECTORY "${PK_ROMFS_DIR}/assets/fonts")
+  set(PK_3DS_FONT_FILES pk_bold12.fnt pk_bold12.png pk_plain12.fnt pk_plain12.png)
+  foreach(_font IN LISTS PK_3DS_FONT_FILES)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/${_font}"
+                   "${PK_ROMFS_DIR}/assets/fonts/${_font}" COPYONLY)
+  endforeach()
+  dkp_add_asset_target(pk_3ds_romfs "${PK_ROMFS_DIR}")
+  dkp_track_assets(pk_3ds_romfs FOLDER assets/fonts FILES ${PK_3DS_FONT_FILES})
   set(SMDH_FILE "${CMAKE_CURRENT_BINARY_DIR}/PhantomKingdom.smdh")
   ctr_generate_smdh("${SMDH_FILE}"
     NAME "PhantomKingdom"
@@ -257,5 +267,6 @@ if (NINTENDO_3DS)
     ICON "${CMAKE_CURRENT_SOURCE_DIR}/media/icon-3ds.png")
   ctr_create_3dsx(
     PhantomKingdom
-    SMDH "${SMDH_FILE}")
+    SMDH "${SMDH_FILE}"
+    ROMFS pk_3ds_romfs)
 endif()
