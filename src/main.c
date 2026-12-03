@@ -113,6 +113,7 @@ static bool parse_args(int argc, char **argv, options *o)
     o->audio_rate = PK_AUDIO_DEFAULT_RATE;
 #ifdef SDL_PLATFORM_3DS
     o->arena_host = PK_3DS_DEFAULT_ARENA_HOST;
+    o->smooth = true; /* no launcher passes options on the 3DS */
 #else
     o->arena_host = "localhost";
 #endif

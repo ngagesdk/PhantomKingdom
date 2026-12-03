@@ -42,7 +42,8 @@ and curtain transitions at up to 60 FPS between the original frames. Screen
 changes, pause screens and scenes using a persistent background fall back to
 original frames to avoid visual artifacts. Game logic, timing and sprite-frame
 animations retain their original speed; sprite artwork is not interpolated. The
-option has no effect on headless `--frames` runs.
+option has no effect on headless `--frames` runs. It is always on for the
+Nintendo 3DS.
 
 ## Keyboard
 
