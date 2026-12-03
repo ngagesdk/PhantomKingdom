@@ -13,7 +13,7 @@
  *   Backspace ........ clear key (C)
  *   0-9, *, # ........ number keys
  * Gamepads: d-pad/left stick, A = select, B = right soft, X = left soft,
- * Start = left soft, Back = clear. */
+ * Start = left soft, Back = clear. On 3DS, B = select and A = right soft. */
 typedef enum pk_key
 {
     PK_KEY_UP,

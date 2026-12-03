@@ -64,7 +64,8 @@ In battles the Left and Right keys pan the camera, as in the original.
 
 ## Gamepad
 
-A select, B right soft key, X/Start left soft key.
+A select, B right soft key, X/Start left soft key. On Nintendo 3DS,
+B selects and A is the right soft key (back).
 
 ## Touch and mouse
 

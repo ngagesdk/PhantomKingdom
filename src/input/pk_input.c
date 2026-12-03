@@ -128,9 +128,17 @@ static int map_button(int b)
     case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
         return PK_KEY_RIGHT;
     case SDL_GAMEPAD_BUTTON_SOUTH:
-        return PK_KEY_SELECT;
-    case SDL_GAMEPAD_BUTTON_EAST:
+#ifdef SDL_PLATFORM_3DS
         return PK_KEY_RSK;
+#else
+        return PK_KEY_SELECT;
+#endif
+    case SDL_GAMEPAD_BUTTON_EAST:
+#ifdef SDL_PLATFORM_3DS
+        return PK_KEY_SELECT;
+#else
+        return PK_KEY_RSK;
+#endif
     case SDL_GAMEPAD_BUTTON_WEST:
     case SDL_GAMEPAD_BUTTON_START:
         return PK_KEY_LSK;

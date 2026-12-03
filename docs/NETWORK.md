@@ -56,7 +56,10 @@ an account was created with.
     pocketkingdom --data <dir> --arena-host <server> --arena-user <name> --arena-pass <password>
 
 The account is kept in `arena.cfg` next to the save, so later starts need
-no options. On 3DS, the default server is `ngage.mupf.dev`; a host in
+no options. On first 3DS launch, `3ds/PocketKingdom/arena.cfg` is created
+with the default server and empty account fields; an existing file is never
+replaced. Enter the Android Arena credentials there to share an account.
+The default server is `ngage.mupf.dev`; a host in
 `arena.cfg` or `--arena-host` takes precedence. Without a user name and
 password in `arena.cfg`, the 3DS uses the console's Nintendo Network ID
 (ACT account ID) as the user name and a new random 16-character password,
@@ -65,7 +68,12 @@ password at its first login, so back up `arena.cfg` together with
 `identity.cfg`. A console without an NNID needs the account in
 `arena.cfg`. Found a kingdom offline first; the title's
 N-Gage Arena entry then logs in, enters the room Scrimmage and continues
-that kingdom online. An area search also lists the other players' kingdoms in the
+that kingdom online. If a 3DS reports "cannot open the game connection",
+`network-error.txt` in `3ds/PocketKingdom/` records the socket setup error
+from the most recent such failure. It does not contain the account password;
+it is not cleared by a later successful connection.
+
+An area search also lists the other players' kingdoms in the
 area; they appear under Map > Attack and Map > Search > Scout. Their games
 answer scouting and attacks themselves, so a rival must be online. While
 you are online your own defense party (Party > Defense) answers attacks.
@@ -95,6 +103,10 @@ the 3DS:
 - After every save the new save is uploaded in the background with
   `If-Match`; if another device uploaded meanwhile, the console stops
   uploading and takes the server's save at the next start.
+- When upgrading from a version with the old save fingerprint, if the
+  local save differs and the server revision also changed, automatic sync
+  stops to preserve both copies. Back up `save.dat` and `identity.cfg`
+  before resolving the conflict manually.
 - The 3DS's system HTTPS service knows neither ECDSA certificates nor the
   Let's Encrypt roots, so the build uses libcurl with mbedTLS from
   devkitPro's portlibs and carries ISRG Root X1 and X2 itself.

@@ -176,7 +176,8 @@ if(NINTENDO_3DS)
         find_library(PK_LIB_${_lib} ${_lib} REQUIRED)
         list(APPEND PK_CLOUD_LIBS ${PK_LIB_${_lib}})
     endforeach()
-    target_sources(pkcore PRIVATE src/net/pk_cloud.c src/platform/3ds/pk_cloud_3ds.c)
+    target_sources(pkcore PRIVATE src/net/pk_cloud.c src/platform/3ds/pk_cloud_3ds.c
+                                  src/platform/3ds/pk_arena_config.c)
     target_include_directories(pkcore PRIVATE ${PK_CURL_INCLUDE} ${PK_ZLIB_INCLUDE})
     target_compile_definitions(pkcore PUBLIC PK_CLOUD_SAVE=1)
     target_link_libraries(pkcore PUBLIC ${PK_CLOUD_LIBS} ctru)
@@ -232,6 +233,11 @@ if(PK_BUILD_TESTS)
         target_include_directories(pk_net_3ds_tests PRIVATE tests/3ds_stub)
         set_target_properties(pk_net_3ds_tests PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
         add_test(NAME pk_net_3ds_tests COMMAND pk_net_3ds_tests)
+        add_executable(pk_arena_config_3ds_tests tests/test_arena_config_3ds.c src/platform/3ds/pk_arena_config.c)
+        target_include_directories(pk_arena_config_3ds_tests PRIVATE src)
+        target_link_libraries(pk_arena_config_3ds_tests PRIVATE SDL3::SDL3)
+        set_target_properties(pk_arena_config_3ds_tests PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+        add_test(NAME pk_arena_config_3ds_tests COMMAND pk_arena_config_3ds_tests)
         add_executable(pk_identity_3ds_tests tests/test_identity_3ds.c src/net/pk_identity.c)
         target_include_directories(pk_identity_3ds_tests PRIVATE tests/3ds_stub src)
         target_compile_definitions(pk_identity_3ds_tests PRIVATE SDL_PLATFORM_3DS=1)
@@ -262,7 +268,7 @@ if (NINTENDO_3DS)
   set(SMDH_FILE "${CMAKE_CURRENT_BINARY_DIR}/PhantomKingdom.smdh")
   ctr_generate_smdh("${SMDH_FILE}"
     NAME "PhantomKingdom"
-    DESCRIPTION "A portable reimplementation of the N-Gage game Pocket Kingdom: Own the World"
+    DESCRIPTION "Pocket Kingdom: Own the World"
     AUTHOR "Michael Fitzmayer"
     ICON "${CMAKE_CURRENT_SOURCE_DIR}/media/icon-3ds.png")
   ctr_create_3dsx(

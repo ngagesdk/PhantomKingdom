@@ -70,6 +70,7 @@ bool pk_cloud_endpoint(const char *origin, char *url, size_t cap);
 typedef struct pk_cloud_state
 {
     bool valid;
+    bool legacy; /* fingerprint from before plain-save CRC fix */
     char etag[PK_CLOUD_ETAG_MAX + 1];
     Uint32 local;
 } pk_cloud_state;
@@ -79,12 +80,13 @@ typedef enum pk_cloud_action
     PK_CLOUD_NONE,
     PK_CLOUD_UPLOAD,
     PK_CLOUD_DOWNLOAD,
-    PK_CLOUD_REMEMBER /* both sides are equal: only record the state */
+    PK_CLOUD_REMEMBER, /* both sides are equal: only record the state */
+    PK_CLOUD_CONFLICT  /* legacy state cannot safely determine which side changed */
 } pk_cloud_action;
 
 /* The start-up decision. local / remote: NULL when that side has no save;
  * remote_etag: the server's revision of remote. The server wins unless it
- * is unchanged since base. */
+ * is unchanged since base, except ambiguous legacy states are left intact. */
 pk_cloud_action pk_cloud_decide(const pk_cloud_archive *local, const pk_cloud_archive *remote,
                                 const char *remote_etag, const pk_cloud_state *base);
 

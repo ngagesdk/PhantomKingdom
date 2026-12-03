@@ -209,7 +209,11 @@ static void test_decide(void)
     memset(&base, 0, sizeof(base));
     memcpy(other, g_save, sizeof(other));
     other[0] ^= 1;
+    put32(other + PK_CLOUD_SAVE_SIZE - 4, (Uint32)crc32(0, other, PK_CLOUD_SAVE_SIZE - 4));
     remote.save = other;
+    assert(pk_cloud_validate(&local, NULL));
+    assert(pk_cloud_validate(&remote, NULL));
+    assert(pk_cloud_fingerprint(&local) != pk_cloud_fingerprint(&remote));
 
     assert(pk_cloud_decide(NULL, NULL, NULL, &base) == PK_CLOUD_NONE);
     assert(pk_cloud_decide(&local, NULL, NULL, &base) == PK_CLOUD_UPLOAD);
@@ -225,6 +229,12 @@ static void test_decide(void)
     assert(pk_cloud_decide(&local, &remote, "\"3\"", &base) == PK_CLOUD_UPLOAD);
     /* another device uploaded revision 4 meanwhile: the server wins */
     assert(pk_cloud_decide(&local, &remote, "\"4\"", &base) == PK_CLOUD_DOWNLOAD);
+
+    base.legacy = true;
+    base.local = pk_cloud_fingerprint(&local);
+    assert(pk_cloud_decide(&local, &local, "\"3\"", &base) == PK_CLOUD_REMEMBER);
+    assert(pk_cloud_decide(&local, &remote, "\"3\"", &base) == PK_CLOUD_UPLOAD);
+    assert(pk_cloud_decide(&local, &remote, "\"4\"", &base) == PK_CLOUD_CONFLICT);
 }
 
 int main(void)

@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 #include "net/pk_snap.h"
 #include "core/pk_log.h"
+#ifdef SDL_PLATFORM_3DS
+#include "core/pk_fs.h"
+#endif
 
 #include <SDL3/SDL.h>
 #include <SDL3_net/SDL_net.h>
@@ -104,10 +107,23 @@ int pk_snap_decode(const Uint8 *in, int len, pk_snap_msg *out, int max)
     return n;
 }
 
+static void create_error(const char *detail)
+{
+    PK_ERROR("snap: %s", detail);
+#ifdef SDL_PLATFORM_3DS
+    if (!pk_fs_save_pref("network-error.txt", detail, SDL_strlen(detail))) {
+        PK_WARN("snap: cannot write network-error.txt");
+    }
+#endif
+}
+
 pk_snap *pk_snap_create(const char *host, Uint16 port, pk_snap_handler h, void *ud)
 {
+    char first_error[256], detail[640];
     pk_snap *s = (pk_snap *)SDL_calloc(1, sizeof(*s));
     if (!s) {
+        SDL_snprintf(detail, sizeof(detail), "SNAP allocation failed: %s", SDL_GetError());
+        create_error(detail);
         return NULL;
     }
     s->handler = h;
@@ -115,18 +131,34 @@ pk_snap *pk_snap_create(const char *host, Uint16 port, pk_snap_handler h, void *
     s->port = port ? port : PK_SNAP_PORT;
     s->sock = NET_CreateDatagramSocket(NULL, 0, 0);
     if (!s->sock) {
+        NET_Status status = NET_FAILURE;
+        NET_Address *any;
+        SDL_strlcpy(first_error, SDL_GetError(), sizeof(first_error));
         /* no IPv6 on this machine: bind the IPv4 any-address instead */
-        NET_Address *any = NET_ResolveHostname("0.0.0.0");
-        if (any && NET_WaitUntilResolved(any, 2000) == NET_SUCCESS) {
-            s->sock = NET_CreateDatagramSocket(any, 0, 0);
+        any = NET_ResolveHostname("0.0.0.0");
+        if (any) {
+            status = NET_WaitUntilResolved(any, 2000);
+            if (status == NET_SUCCESS) {
+                s->sock = NET_CreateDatagramSocket(any, 0, 0);
+            }
+        }
+        if (!s->sock) {
+            SDL_snprintf(detail, sizeof(detail), "SNAP socket: %s\nIPv4 fallback: %s\n", first_error,
+                         status == NET_WAITING ? "address lookup timed out" : SDL_GetError());
+            create_error(detail);
         }
         if (any) {
             NET_UnrefAddress(any);
         }
     }
+    if (!s->sock) {
+        pk_snap_destroy(s);
+        return NULL;
+    }
     s->addr = NET_ResolveHostname(host);
-    if (!s->sock || !s->addr) {
-        PK_ERROR("snap: cannot create socket or resolve '%s': %s", host, SDL_GetError());
+    if (!s->addr) {
+        SDL_snprintf(detail, sizeof(detail), "SNAP host lookup could not start: %s\n", SDL_GetError());
+        create_error(detail);
         pk_snap_destroy(s);
         return NULL;
     }

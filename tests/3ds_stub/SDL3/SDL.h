@@ -23,3 +23,4 @@ static inline size_t SDL_strlcpy(char *dst, const char *src, size_t cap)
 }
 bool SDL_SetError(const char *format, ...);
 void SDL_Log(const char *format, ...);
+Uint64 SDL_GetTicks(void);

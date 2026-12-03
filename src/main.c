@@ -36,6 +36,9 @@
 #include "net/pk_snap.h"
 #include "platform/pk_host.h"
 #include "platform/pk_platform.h"
+#ifdef SDL_PLATFORM_3DS
+#include "platform/3ds/pk_arena_config.h"
+#endif
 
 #define PK_VERSION "0.1.0"
 
@@ -310,7 +313,7 @@ int main(int argc, char **argv)
     static pk_game game;
     pk_platform_config pc;
     char missing[1024];
-    bool headless, smooth_ready = false;
+    bool headless, data_ready, smooth_ready = false;
     Uint64 last, acc = 0, next_present = 0;
     static Uint32 smooth_frame[PK_SCREEN_W * PK_SCREEN_H];
     int ticks = 0;
@@ -345,7 +348,11 @@ int main(int argc, char **argv)
     }
 
     pk_fs_set_pref_dir(opt.pref);
-    if (!pk_fs_init(opt.data)) {
+    data_ready = pk_fs_init(opt.data);
+#ifdef SDL_PLATFORM_3DS
+    pk_3ds_create_arena_config(pk_fs_pref_dir());
+#endif
+    if (!data_ready) {
         const char *dir = opt.data ? opt.data : "(searched default locations)";
 #ifdef SDL_PLATFORM_ANDROID
         const char *ext = SDL_GetAndroidExternalStoragePath();
@@ -409,13 +416,13 @@ int main(int argc, char **argv)
     }
     if (!pk_gfx_init()) {
         pk_platform_error("Pocket Kingdom", "Could not load the game graphics. Check that pokekin.mbm and "
-                          "pokeport.mbm are readable, valid files copied from your game.");
+                                            "pokeport.mbm are readable, valid files copied from your game.");
         SDL_Quit();
         return 3;
     }
     if (!pk_font_init()) {
         pk_platform_error("Pocket Kingdom", "Could not load the fonts. Check that the application's "
-                          "assets/fonts folder is available, or place a valid ceurope.gdr in the game data folder.");
+                                            "assets/fonts folder is available, or place a valid ceurope.gdr in the game data folder.");
         SDL_Quit();
         return 3;
     }

@@ -31,7 +31,11 @@ pk_sdl_net_replace([=[        if (ainfo->ai_family == AF_INET6) {
             setsockopt(handle, IPPROTO_IPV6, IPV6_V6ONLY, (const char *) &one, sizeof (one));  // if this fails, oh well.
         }
 
-        const int rc = bind]=] [=[        const int rc = bind]=])
+        const int rc = bind(handle, ainfo->ai_addr, (SockLen) ainfo->ai_addrlen);]=] [=[        const int rc = pk_3ds_bind_datagram(handle, ainfo->ai_addr, (SockLen) ainfo->ai_addrlen, port);]=])
+pk_sdl_net_replace([=[NET_DatagramSocket *NET_CreateDatagramSocket(NET_Address *addr, Uint16 port, SDL_PropertiesID props)]=] [=[extern int pk_3ds_bind_datagram(int handle, const struct sockaddr *addr, socklen_t len, unsigned int port);
+
+NET_DatagramSocket *NET_CreateDatagramSocket(NET_Address *addr, Uint16 port, SDL_PropertiesID props)]=])
+pk_sdl_net_replace([=[    const int reuseaddr = SDL_GetBooleanProperty(props, NET_PROP_DATAGRAM_SOCKET_REUSEADDR_BOOLEAN, true) ? 1 : 0;]=] [=[    const int reuseaddr = port && SDL_GetBooleanProperty(props, NET_PROP_DATAGRAM_SOCKET_REUSEADDR_BOOLEAN, true) ? 1 : 0;]=])
 pk_sdl_net_replace([=[            } else if (ainfo->ai_family == AF_INET6) { // fake broadcast support via multicasting to all-nodes link-local group, ff02::1.]=] [=[#if 0 /* libctru does not provide IPv6 */
             } else if (ainfo->ai_family == AF_INET6) { // fake broadcast support via multicasting to all-nodes link-local group, ff02::1.]=])
 pk_sdl_net_replace([=[                setsockopt(handle, IPPROTO_IPV6, IPV6_MULTICAST_IF, (const char *) &ifidx, (SockLen) sizeof (ifidx));  // multicast sends go through the same interface.

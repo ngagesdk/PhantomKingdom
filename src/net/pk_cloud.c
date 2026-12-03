@@ -313,7 +313,14 @@ bool pk_cloud_validate(const pk_cloud_archive *a, const char **err)
 Uint32 pk_cloud_fingerprint(const pk_cloud_archive *a)
 {
     static const Uint8 zero = 0;
-    Uint32 c = crc(0, a->save, a->save_len);
+    size_t len = a->save_len;
+    Uint32 c;
+    /* A valid plain save includes its CRC, making the CRC of the whole
+     * file constant regardless of its contents. */
+    if (len == PK_CLOUD_SAVE_SIZE) {
+        len -= 4;
+    }
+    c = crc(0, a->save, len);
     c = crc(c, &zero, 1);
     return crc(c, a->identity, a->identity_len);
 }
@@ -386,6 +393,10 @@ pk_cloud_action pk_cloud_decide(const pk_cloud_archive *local, const pk_cloud_ar
     }
     if (same(local, remote)) {
         return PK_CLOUD_REMEMBER;
+    }
+    /* Legacy fingerprints could not detect changes in valid plain saves. */
+    if (base && base->valid && base->legacy) {
+        return remote_etag && !SDL_strcmp(base->etag, remote_etag) ? PK_CLOUD_UPLOAD : PK_CLOUD_CONFLICT;
     }
     /* the server is unchanged since this console's last sync and only
      * this console played since: upload; otherwise the server's save has

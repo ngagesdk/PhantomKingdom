@@ -78,7 +78,7 @@ static void state_load(void)
 {
     size_t n = 0;
     char *p = (char *)pk_fs_load_pref(STATE_FILE, &n), *line, *save = NULL;
-    bool server = false, user = false, etag = false, local = false;
+    bool server = false, user = false, etag = false, local = false, version = false, legacy = true;
     SDL_zero(s_cloud.state);
     if (!p) {
         return;
@@ -96,11 +96,15 @@ static void state_load(void)
         } else if (!SDL_strncmp(line, "local=", 6)) {
             s_cloud.state.local = (Uint32)SDL_strtoul(line + 6, NULL, 16);
             local = true;
+        } else if (!SDL_strncmp(line, "fingerprint=", 12)) {
+            version = true;
+            legacy = SDL_strcmp(line + 12, "2") != 0;
         }
     }
     SDL_free(p);
     /* a state of another server or account does not count */
     s_cloud.state.valid = server && user && etag && local;
+    s_cloud.state.legacy = !version || legacy;
 }
 
 static void state_save(const char *etag, Uint32 local)
@@ -109,8 +113,9 @@ static void state_save(const char *etag, Uint32 local)
     SDL_strlcpy(s_cloud.state.etag, etag, sizeof(s_cloud.state.etag));
     s_cloud.state.local = local;
     s_cloud.state.valid = true;
-    SDL_snprintf(buf, sizeof(buf), "server=%s\nuser=%s\netag=%s\nlocal=%08lx\n", s_cloud.url, s_cloud.scope_user,
-                 etag, (unsigned long)local);
+    s_cloud.state.legacy = false;
+    SDL_snprintf(buf, sizeof(buf), "server=%s\nuser=%s\netag=%s\nlocal=%08lx\nfingerprint=2\n", s_cloud.url,
+                 s_cloud.scope_user, etag, (unsigned long)local);
     if (!pk_fs_save_pref(STATE_FILE, buf, SDL_strlen(buf))) {
         PK_WARN("cloud: could not write " STATE_FILE);
     }
@@ -366,6 +371,10 @@ static void startup_sync(void *arg)
                 s_cloud.blocked = true;
             }
             break;
+        case PK_CLOUD_CONFLICT:
+            PK_WARN("cloud: local and server saves differ and the server changed; sync stopped to preserve both saves");
+            s_cloud.blocked = true;
+            break;
         }
     }
     pk_cloud_archive_free(&local);
@@ -454,7 +463,7 @@ static void upload_worker(void *arg)
         LightLock_Unlock(&s_lock);
 
         fp = pk_cloud_fingerprint(&a);
-        if (!s_cloud.blocked && !(s_cloud.state.valid && s_cloud.state.local == fp)) {
+        if (!s_cloud.blocked && !(s_cloud.state.valid && !s_cloud.state.legacy && s_cloud.state.local == fp)) {
             status = upload(&a, s_cloud.state.valid ? s_cloud.state.etag : NULL, etag);
             if (status == 200 || status == 201) {
                 PK_INFO("cloud: save uploaded");

@@ -755,10 +755,42 @@ static void test_smooth(void)
     pk_game_shutdown(&g);
 }
 
+static void test_gamepad_buttons(void)
+{
+    SDL_Event event;
+    pk_input_init();
+    SDL_zero(event);
+    event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+    event.gbutton.button = SDL_GAMEPAD_BUTTON_SOUTH;
+    pk_input_event(&event);
+    pk_input_frame();
+#ifdef SDL_PLATFORM_3DS
+    CHECK(pk_input_pressed(PK_KEY_RSK) && !pk_input_pressed(PK_KEY_SELECT));
+#else
+    CHECK(pk_input_pressed(PK_KEY_SELECT) && !pk_input_pressed(PK_KEY_RSK));
+#endif
+    event.type = SDL_EVENT_GAMEPAD_BUTTON_UP;
+    pk_input_event(&event);
+    pk_input_frame();
+    event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+    event.gbutton.button = SDL_GAMEPAD_BUTTON_EAST;
+    pk_input_event(&event);
+    pk_input_frame();
+#ifdef SDL_PLATFORM_3DS
+    CHECK(pk_input_pressed(PK_KEY_SELECT) && !pk_input_pressed(PK_KEY_RSK));
+#else
+    CHECK(pk_input_pressed(PK_KEY_RSK) && !pk_input_pressed(PK_KEY_SELECT));
+#endif
+    event.type = SDL_EVENT_GAMEPAD_BUTTON_UP;
+    pk_input_event(&event);
+    pk_input_quit();
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
+    test_gamepad_buttons();
     test_ranked_server();
     test_luhn();
     test_mbm();

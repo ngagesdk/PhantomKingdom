@@ -50,9 +50,11 @@ The `SDL3_net-static` target includes a libctru wrapper around SDL3_net
 first successful `NET_Init` and final `NET_Quit`; do not independently
 initialize or shut down SOC while this wrapper owns it. Destroy network
 objects before the final `NET_Quit`. A failed SOC initialization is
-reported through `SDL_GetError`. The wrapper builds a patched copy of the
-fetched SDL3_net source without changing the checkout; incompatible source
-versions fail configuration. `PK_USE_SYSTEM_SDL` is not supported on 3DS.
+reported through `SDL_GetError`. For UDP sockets requesting an automatic local
+port, the wrapper tries available ports in the dynamic range instead of binding
+port zero, and reports errors if it cannot bind. The wrapper builds a patched
+copy of the fetched SDL3_net source without changing the checkout; incompatible
+source versions fail configuration. `PK_USE_SYSTEM_SDL` is not supported on 3DS.
 
 This is IPv4-only. SDL3_net's upstream fallback does not enumerate local
 interfaces or detect interface changes on this platform, so APIs depending
