@@ -59,7 +59,6 @@ source versions fail configuration. `PK_USE_SYSTEM_SDL` is not supported on 3DS.
 This is IPv4-only. SDL3_net's upstream fallback does not enumerate local
 interfaces or detect interface changes on this platform, so APIs depending
 on interface enumeration, including broadcast discovery, are unavailable.
-The 3DS executable and networking have not yet been validated on hardware.
 
 ## Options
 

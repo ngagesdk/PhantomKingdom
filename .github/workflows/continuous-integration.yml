@@ -220,7 +220,7 @@ jobs:
 
             `${{ env.APK_NAME }}` - Android app, ${{ env.APK_KIND }}. Contains the program, the font files and the artwork, no game data (see android/README.md).
 
-            `PhantomKingdom.3dsx` - Nintendo 3DS homebrew, experimental and not yet validated on hardware. No game data (see docs/BUILD.md).
+            `PhantomKingdom.3dsx` - Nintendo 3DS homebrew. No game data (see docs/BUILD.md).
           files: |
             ${{ env.APK_NAME }}
             PhantomKingdom.3dsx
