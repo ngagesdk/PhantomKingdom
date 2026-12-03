@@ -67,6 +67,9 @@ static void account_load(void)
         return;
     }
     s_acc.loaded = true;
+#ifdef SDL_PLATFORM_3DS
+    SDL_strlcpy(s_acc.host, PK_3DS_DEFAULT_ARENA_HOST, sizeof(s_acc.host));
+#endif
     p = (char *)pk_fs_load_pref("arena.cfg", &n);
     if (!p) {
         return;

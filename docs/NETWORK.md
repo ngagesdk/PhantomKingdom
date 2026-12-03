@@ -34,13 +34,19 @@ per IMEI). The port generates one IMEI per installation:
 - prefix `00` (reporting body 00 is reserved for test IMEIs), so it can
   never equal a real N-Gage's IMEI; real phones and PCs share the server's
   account store;
-- 12 digits from the operating system's cryptographic random source
-  (BCryptGenRandom, arc4random or /dev/urandom), so collisions are
-  practically impossible;
-- generated once, stored in `identity.cfg` in the preference folder
-  (`SDL_GetPrefPath("ngagesdk", "PocketKingdom")`); never derived from
-  hardware identifiers.
+- on most platforms, 12 digits generated from the operating system's
+  random source (BCryptGenRandom, arc4random or /dev/urandom);
+- on 3DS, 12 digits derived from `CFGU_GenHashConsoleUnique` with a fixed
+  application salt. The identifier is console-derived, is sent to the
+  server, and is stable only while the underlying console configuration
+  remains unchanged. Mapping it to 12 digits permits collisions;
+- stored in `identity.cfg` in the preference folder
+  (`SDL_GetPrefPath("ngagesdk", "PocketKingdom")`). Existing files are
+  preserved, including identities generated before the 3DS change.
 
+Back up `identity.cfg`, including on 3DS: a system operation may change the
+console hash. If the 3DS configuration service fails when creating a new
+identity, startup reports the error rather than generating a random one.
 Copying `identity.cfg` moves the account binding to another computer.
 `--imei <15 digits>` uses a given IMEI, for example the one of the N-Gage
 an account was created with.
@@ -50,9 +56,11 @@ an account was created with.
     pocketkingdom --data <dir> --arena-host <server> --arena-user <name> --arena-pass <password>
 
 The account is kept in `arena.cfg` next to the save, so later starts need
-no options. Found a kingdom offline first; the title's N-Gage Arena entry
-then logs in, enters the room Scrimmage and continues that kingdom
-online. An area search also lists the other players' kingdoms in the
+no options. On 3DS, the default server is `ngage.mupf.dev`; a host in
+`arena.cfg` or `--arena-host` takes precedence. An Arena user name and
+password are still required. Found a kingdom offline first; the title's
+N-Gage Arena entry then logs in, enters the room Scrimmage and continues
+that kingdom online. An area search also lists the other players' kingdoms in the
 area; they appear under Map > Attack and Map > Search > Scout. Their games
 answer scouting and attacks themselves, so a rival must be online. While
 you are online your own defense party (Party > Defense) answers attacks.

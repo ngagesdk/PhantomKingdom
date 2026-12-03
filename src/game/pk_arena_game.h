@@ -3,7 +3,8 @@
 #define PK_ARENA_GAME_H
 #include "engine/pk_game.h"
 /* N-Gage Arena inside the game (scene_arena.c). */
-#define PK_RIVALS_MAX 5
+#define PK_RIVALS_MAX             5
+#define PK_3DS_DEFAULT_ARENA_HOST "ngage.mupf.dev"
 /* the last answer 134 (game+0x1aa18): the kingdoms of an area */
 typedef struct pk_rival
 {

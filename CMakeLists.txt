@@ -25,6 +25,14 @@ set(PK_SDL3NET_TAG  "release-3.2.0"  CACHE STRING "SDL3_net git tag fetched by F
 
 include(FetchContent)
 
+if(NINTENDO_3DS)
+    # devkitPro's toolchain and SDL use different names for this platform.
+    set(N3DS TRUE)
+    if(PK_USE_SYSTEM_SDL)
+        message(FATAL_ERROR "The 3DS SDL3_net compatibility layer requires the fetched SDL3_net source")
+    endif()
+endif()
+
 if(PK_USE_SYSTEM_SDL)
     find_package(SDL3 REQUIRED CONFIG)
     find_package(SDL3_net REQUIRED CONFIG)
@@ -60,12 +68,19 @@ else()
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
     set(SDLNET_INSTALL OFF CACHE BOOL "" FORCE)
     set(SDLNET_SAMPLES OFF CACHE BOOL "" FORCE)
+    if(NINTENDO_3DS)
+        # libctru does not provide getifaddrs or EAI_SYSTEM.
+        set(HAVE_GETIFADDRS FALSE)
+    endif()
     FetchContent_Declare(SDL3_net
         GIT_REPOSITORY https://github.com/libsdl-org/SDL_net.git
         GIT_TAG        ${PK_SDL3NET_TAG}
         GIT_SHALLOW    TRUE
         GIT_PROGRESS   TRUE)
     FetchContent_MakeAvailable(SDL3_net)
+    if(NINTENDO_3DS)
+        include(src/platform/3ds/sdl_net_3ds.cmake)
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -197,4 +212,27 @@ if(PK_BUILD_TESTS)
     target_link_libraries(pk_tests PRIVATE pkcore)
     pk_set_c99(pk_tests)
     add_test(NAME pk_tests COMMAND pk_tests)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(pk_net_3ds_tests tests/test_net_3ds.c)
+        target_include_directories(pk_net_3ds_tests PRIVATE tests/3ds_stub)
+        set_target_properties(pk_net_3ds_tests PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+        add_test(NAME pk_net_3ds_tests COMMAND pk_net_3ds_tests)
+        add_executable(pk_identity_3ds_tests tests/test_identity_3ds.c src/net/pk_identity.c)
+        target_include_directories(pk_identity_3ds_tests PRIVATE tests/3ds_stub src)
+        target_compile_definitions(pk_identity_3ds_tests PRIVATE SDL_PLATFORM_3DS=1)
+        pk_set_c99(pk_identity_3ds_tests)
+        add_test(NAME pk_identity_3ds_tests COMMAND pk_identity_3ds_tests)
+    endif()
+endif()
+
+if (NINTENDO_3DS)
+  set(SMDH_FILE "${CMAKE_CURRENT_BINARY_DIR}/PhantomKingdom.smdh")
+  ctr_generate_smdh("${SMDH_FILE}"
+    NAME "PhantomKingdom"
+    DESCRIPTION "A portable reimplementation of the N-Gage game Pocket Kingdom: Own the World"
+    AUTHOR "Michael Fitzmayer"
+    ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.png")
+  ctr_create_3dsx(
+    PhantomKingdom
+    SMDH "${SMDH_FILE}")
 endif()

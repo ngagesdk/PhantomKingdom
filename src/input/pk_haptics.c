@@ -175,7 +175,7 @@ void pk_haptics_quit(void)
 
 void pk_haptics_play(pk_haptic kind)
 {
-    if (!s_on || (int)kind < 0 || kind > PK_HAPTIC_BACK) {
+    if (!s_on || (unsigned int)kind > PK_HAPTIC_BACK) {
         return;
     }
     if (!pk_input_pointer_is_touch()) {

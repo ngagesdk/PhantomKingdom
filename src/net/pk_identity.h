@@ -15,12 +15,12 @@
  *   - Prefix "00" (reporting body identifier 00 is reserved for test
  *     IMEIs): it can never equal the IMEI of a real N-Gage, which matters
  *     because real phones and the port share PhantomLink's account store.
- *   - The other 12 digits come from the OS's cryptographic random source,
- *     so two installations practically never collide (10^12 values).
- *   - It is generated once and stored in the per-user preference folder
- *     (identity.cfg). It is not derived from hardware (MAC addresses,
- *     disk serials, ...), which would be a privacy problem, can change,
- *     and is not portable.
+ *   - The other 12 digits come from OS randomness on most platforms; on
+ *     3DS they derive from a salted console-specific configuration hash.
+ *     Collisions are possible in the 10^12-value space.
+ *   - It is stored in the per-user preference folder (identity.cfg).
+ *     Existing identities are retained; the 3DS hash can change after
+ *     system operations, so the file should still be backed up.
  * Moving identity.cfg to another computer moves the account binding with
  * it, just like moving the SIM/phone did. --imei <15 digits> overrides it,
  * for example to keep using an account bound to a real N-Gage. */

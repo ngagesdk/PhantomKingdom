@@ -110,7 +110,11 @@ static bool parse_args(int argc, char **argv, options *o)
     int i;
     SDL_zerop(o);
     o->audio_rate = PK_AUDIO_DEFAULT_RATE;
+#ifdef SDL_PLATFORM_3DS
+    o->arena_host = PK_3DS_DEFAULT_ARENA_HOST;
+#else
     o->arena_host = "localhost";
+#endif
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
         const char *next = i + 1 < argc ? argv[i + 1] : NULL;

@@ -7,6 +7,10 @@
 
 #include <SDL3/SDL.h>
 
+#ifdef SDL_PLATFORM_3DS
+#include <3ds.h>
+#endif
+
 #define IDENTITY_FILE "identity.cfg"
 #define TEST_PREFIX   "00"
 
@@ -44,8 +48,31 @@ bool pk_imei_is_valid(const char *s)
     return pk_luhn_digit(s) == s[14];
 }
 
-static void generate(char *out)
+static bool generate(char *out)
 {
+#ifdef SDL_PLATFORM_3DS
+    /* Fixed 20-bit application salt; changing it changes every generated IMEI. */
+    const u32 salt = 0x6a2d1;
+    u64 hash;
+    Result rc = cfguInit();
+    int i;
+    if (R_FAILED(rc)) {
+        PK_ERROR("identity: cfguInit failed: 0x%08lx", (unsigned long)(u32)rc);
+        return false;
+    }
+    rc = CFGU_GenHashConsoleUnique(salt, &hash);
+    cfguExit();
+    if (R_FAILED(rc)) {
+        PK_ERROR("identity: CFGU_GenHashConsoleUnique failed: 0x%08lx", (unsigned long)(u32)rc);
+        return false;
+    }
+    SDL_memcpy(out, TEST_PREFIX, 2);
+    hash %= 1000000000000ULL;
+    for (i = 13; i >= 2; --i) {
+        out[i] = (char)('0' + hash % 10);
+        hash /= 10;
+    }
+#else
     Uint8 rnd[32];
     int n = 2, i = 0;
     if (!pk_secure_random(rnd, sizeof(rnd))) {
@@ -63,8 +90,10 @@ static void generate(char *out)
         }
         i++;
     }
+#endif
     out[14] = pk_luhn_digit(out);
     out[15] = '\0';
+    return true;
 }
 
 static bool parse_file(const char *text, size_t len, char *out)
@@ -106,14 +135,17 @@ bool pk_identity_init(const char *override_imei)
         return true;
     }
     SDL_free(text);
-    generate(g_imei);
+    if (!generate(g_imei)) {
+        g_imei[0] = '\0';
+        return false;
+    }
     SDL_snprintf(buf, sizeof(buf),
                  "# Pocket Kingdom port: synthetic N-Gage identity for N-Gage Arena / PhantomLink.\n"
                  "# Your online account is bound to this value. Keep this file to keep your account.\n"
                  "imei=%s\n",
                  g_imei);
     if (!pk_fs_save_pref(IDENTITY_FILE, buf, SDL_strlen(buf))) {
-        PK_WARN("identity: could not save %s; the IMEI will change next start", IDENTITY_FILE);
+        PK_WARN("identity: could not save %s; back up the IMEI to preserve the account binding", IDENTITY_FILE);
     } else {
         PK_INFO("identity: created a new synthetic IMEI");
     }

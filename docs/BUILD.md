@@ -23,6 +23,35 @@ downloaded and built automatically (FetchContent).
   then builds static libraries (`pkmain` is `src/main.c` built as
   `pk_embedded_main()`), see [ios/README.md](../ios/README.md).
 
+### Nintendo 3DS (experimental)
+
+Install devkitPro's devkitARM, libctru and 3DS tools, plus CMake, Ninja and
+Git. For example, in WSL with devkitPro installed at `/opt/devkitpro`:
+
+```sh
+export DEVKITPRO=/opt/devkitpro
+export DEVKITARM=$DEVKITPRO/devkitARM
+cmake -S . -B build-3ds -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/3DS.cmake" \
+  -DCMAKE_BUILD_TYPE=Release -DPK_BUILD_TESTS=OFF
+cmake --build build-3ds --target SDL3_net-static
+cmake --build build-3ds --target PhantomKingdom
+```
+
+The `SDL3_net-static` target includes a libctru wrapper around SDL3_net
+3.2.0. It owns the SOC service and its 1 MiB aligned buffer between the
+first successful `NET_Init` and final `NET_Quit`; do not independently
+initialize or shut down SOC while this wrapper owns it. Destroy network
+objects before the final `NET_Quit`. A failed SOC initialization is
+reported through `SDL_GetError`. The wrapper builds a patched copy of the
+fetched SDL3_net source without changing the checkout; incompatible source
+versions fail configuration. `PK_USE_SYSTEM_SDL` is not supported on 3DS.
+
+This is IPv4-only. SDL3_net's upstream fallback does not enumerate local
+interfaces or detect interface changes on this platform, so APIs depending
+on interface enumeration, including broadcast discovery, are unavailable.
+The 3DS executable and networking have not yet been validated on hardware.
+
 ## Options
 
 - `-DPK_USE_SYSTEM_SDL=ON` uses installed SDL3/SDL3_net packages instead.
