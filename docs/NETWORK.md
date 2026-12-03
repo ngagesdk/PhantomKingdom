@@ -57,8 +57,13 @@ an account was created with.
 
 The account is kept in `arena.cfg` next to the save, so later starts need
 no options. On 3DS, the default server is `ngage.mupf.dev`; a host in
-`arena.cfg` or `--arena-host` takes precedence. An Arena user name and
-password are still required. Found a kingdom offline first; the title's
+`arena.cfg` or `--arena-host` takes precedence. Without a user name and
+password in `arena.cfg`, the 3DS uses the console's Nintendo Network ID
+(ACT account ID) as the user name and a new random 16-character password,
+and writes both to `arena.cfg` right away: the server sets the account's
+password at its first login, so back up `arena.cfg` together with
+`identity.cfg`. A console without an NNID needs the account in
+`arena.cfg`. Found a kingdom offline first; the title's
 N-Gage Arena entry then logs in, enters the room Scrimmage and continues
 that kingdom online. An area search also lists the other players' kingdoms in the
 area; they appear under Map > Attack and Map > Search > Scout. Their games
@@ -68,6 +73,32 @@ The kingdom's appearance is published at login, after each successful
 appearance upgrade, and immediately before each area search. This refresh
 ensures other players' search results use the current castle, transporter,
 mark and colour.
+
+## Cloud save on 3DS
+
+The 3DS syncs the same PhantomLink cloud save as the Android and iOS apps
+(`<origin>/v1/phantom-kingdom/save`, one ZIP with `save.dat` and
+`identity.cfg` per Arena account; `net/pk_cloud.c`,
+`platform/3ds/pk_cloud_3ds.c`), so a kingdom can move between a phone and
+the 3DS:
+
+- The server is `server=` in `cloud.cfg` (written on first start with
+  `https://ngage.mupf.dev`); an empty value turns cloud save off. The
+  account is the one in `arena.cfg`. To share a kingdom, both devices
+  need the same account: put the phone app's Arena user name and password
+  into the 3DS's `arena.cfg` (or the 3DS's into the app).
+- At start-up, before the save is read, the server's save has priority:
+  it replaces the console's save (and N-Gage ID, so the Arena account
+  keeps working) unless the server is unchanged since this console last
+  synced. The replaced save is kept in `save-before-phantomlink.zip`.
+  Without a server save, the console's save is uploaded.
+- After every save the new save is uploaded in the background with
+  `If-Match`; if another device uploaded meanwhile, the console stops
+  uploading and takes the server's save at the next start.
+- The 3DS's system HTTPS service knows neither ECDSA certificates nor the
+  Let's Encrypt roots, so the build uses libcurl with mbedTLS from
+  devkitPro's portlibs and carries ISRG Root X1 and X2 itself.
+  `cloud.state` records the last synced revision.
 
 ## Testing against a server
 

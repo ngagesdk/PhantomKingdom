@@ -7,6 +7,7 @@
 #include "engine/pk_game.h"
 #include "game/pk_arena_game.h"
 #include "game/pk_data.h"
+#include "net/pk_cloud.h"
 #include "net/pk_identity.h"
 #include "platform/pk_play_games.h"
 
@@ -371,6 +372,9 @@ bool pk_world_save(const pk_game *g)
     }
     pk_world_serialize(g, buf);
     ok = pk_fs_save_pref("save.dat", buf, PK_SAVE_SIZE);
+    if (ok) {
+        pk_cloud_saved(buf, PK_SAVE_SIZE); /* 3DS: PhantomLink cloud save */
+    }
     SDL_free(buf);
     if (!ok) {
         PK_WARN("save: could not write save.dat");

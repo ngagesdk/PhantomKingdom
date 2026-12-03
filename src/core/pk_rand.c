@@ -14,6 +14,8 @@
 #if defined(_MSC_VER)
 #pragma comment(lib, "bcrypt.lib")
 #endif
+#elif defined(SDL_PLATFORM_3DS)
+#include <3ds.h>
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
 #include <stdlib.h>
 #define PK_HAVE_ARC4RANDOM 1
@@ -107,6 +109,12 @@ bool pk_secure_random(void *buf, size_t len)
 
 #if defined(_WIN32)
     ok = BCRYPT_SUCCESS(BCryptGenRandom(NULL, p, (ULONG)len, BCRYPT_USE_SYSTEM_PREFERRED_RNG));
+#elif defined(SDL_PLATFORM_3DS)
+    /* the PS service's hardware random generator; no /dev/urandom here */
+    if (R_SUCCEEDED(psInit())) {
+        ok = R_SUCCEEDED(PS_GenerateRandomBytes(p, len));
+        psExit();
+    }
 #elif defined(PK_HAVE_ARC4RANDOM)
     arc4random_buf(p, len);
     ok = true;

@@ -6,6 +6,9 @@
 #include "gfx/pk_gfx.h"
 
 #include <SDL3/SDL.h>
+#ifdef SDL_PLATFORM_3DS
+#include <3ds.h>
+#endif
 
 static struct
 {
@@ -102,7 +105,20 @@ bool pk_platform_screenshot(const char *path)
 void pk_platform_error(const char *title, const char *msg)
 {
     PK_ERROR("%s: %s", title, msg);
+#ifdef SDL_PLATFORM_3DS
+    /* SDL has no message box on 3DS: the system's error applet shows the
+     * text (word-wrapped, up to 1900 characters) until it is dismissed.
+     * It needs gfx, which SDL's video init has set up. */
+    {
+        errorConf err;
+        (void)title;
+        errorInit(&err, ERROR_TEXT_WORD_WRAP, CFG_LANGUAGE_EN);
+        errorText(&err, msg);
+        errorDisp(&err);
+    }
+#else
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, msg, P.win);
+#endif
 }
 
 void pk_platform_toggle_fullscreen(void)

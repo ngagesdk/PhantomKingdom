@@ -30,6 +30,7 @@
 #include "input/pk_haptics.h"
 #include "input/pk_input.h"
 #include "net/pk_arena.h"
+#include "net/pk_cloud.h"
 #include "net/pk_identity.h"
 #include "net/pk_online.h"
 #include "net/pk_snap.h"
@@ -303,7 +304,9 @@ int main(int argc, char **argv)
 #endif
 {
     options opt;
-    pk_game game;
+    /* static: about 65 KB, more than the 3DS main thread's 32 KB stack;
+     * pk_game_init() clears it on every start */
+    static pk_game game;
     pk_platform_config pc;
     char missing[1024];
     bool headless, smooth_ready = false;
@@ -358,6 +361,24 @@ int main(int argc, char **argv)
                      "  %s/6rah\n"
                      "(for example over USB: Android/data/<this app>/files/6rah) and start again.",
                      ext ? ext : "(the app's storage folder)");
+#elif defined(SDL_PLATFORM_3DS)
+        /* the preference folder, sdmc:/3ds/PocketKingdom/, is searched
+         * (core/pk_fs.c); an empty 6rah folder there to copy the files into */
+        const char *pref = pk_fs_pref_dir();
+        char target[PK_PATH_MAX];
+        (void)dir;
+        SDL_snprintf(target, sizeof(target), "%s6rah", pref);
+        SDL_CreateDirectory(target);
+        if (!SDL_strncmp(target, "sdmc:", 5)) {
+            SDL_memmove(target, target + 5, SDL_strlen(target + 5) + 1);
+        }
+        /* no hard line breaks: the error applet wraps the text */
+        SDL_snprintf(missing, sizeof(missing),
+                     "No Pocket Kingdom game data found.\n\n"
+                     "This app does not include any game files. Copy the contents of the "
+                     "\\System\\Apps\\6RAH\\ folder from your own copy of the game to this "
+                     "folder on the SD card:\n\n%s\n\nThen start the app again.",
+                     target);
 #else
         SDL_snprintf(missing, sizeof(missing),
                      "No Pocket Kingdom game data found in %s.\n\n"
@@ -394,6 +415,12 @@ int main(int argc, char **argv)
     }
     if (opt.account_user || opt.account_pass || opt.arena_host_set) {
         pk_arena_set_account(opt.arena_host_set ? opt.arena_host : NULL, opt.account_user, opt.account_pass);
+    }
+    /* 3DS: the PhantomLink cloud save before the save is read; it may
+     * bring the N-Gage ID of another device with it */
+    if (!opt.imei && pk_cloud_startup() && !pk_identity_init(NULL)) {
+        SDL_Quit();
+        return 4;
     }
     if (!opt.no_audio) {
         pk_audio_init(opt.audio_rate);
@@ -510,7 +537,12 @@ int main(int argc, char **argv)
         SDL_DelayNS(1000000);
     }
 
+    /* quitting while online: log out and close the sockets before NET_Quit
+     * (on 3DS, NET_Quit shuts down the SOC service) */
+    pk_online_stop();
     pk_game_shutdown(&game);
+    /* the last save's upload, before NET_Quit closes the SOC service */
+    pk_cloud_shutdown();
     pk_platform_quit();
     pk_haptics_quit();
     pk_input_quit();

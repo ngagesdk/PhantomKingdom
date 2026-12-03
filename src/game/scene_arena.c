@@ -37,6 +37,11 @@
 #include "net/pk_online.h"
 #include <SDL3/SDL.h>
 
+#ifdef SDL_PLATFORM_3DS
+#include "core/pk_rand.h"
+#include <3ds.h>
+#endif
+
 static struct
 {
     char host[128], user[32], pass[64];
@@ -59,6 +64,53 @@ static struct
 } s_inbox[4];
 static int s_inbox_n, s_reading;
 
+#ifdef SDL_PLATFORM_3DS
+/* The console's Nintendo Network ID (ACT account ID) as the default user
+ * name; false when there is none or the ACT service cannot be used. */
+static bool default_user_3ds(char *out, size_t cap)
+{
+    AccountId id;
+    Result rc = actInit(true);
+    if (R_FAILED(rc)) {
+        PK_WARN("arena: actInit failed: 0x%08lx", (unsigned long)(u32)rc);
+        return false;
+    }
+    SDL_zero(id);
+    rc = ACT_GetAccountInfo(id, sizeof(id), ACT_DEFAULT_ACCOUNT, INFO_TYPE_ACCOUNT_ID);
+    actExit();
+    if (R_FAILED(rc)) {
+        PK_WARN("arena: ACT_GetAccountInfo failed: 0x%08lx", (unsigned long)(u32)rc);
+        return false;
+    }
+    id[sizeof(id) - 1] = '\0';
+    if (!id[0]) {
+        PK_INFO("arena: no Nintendo Network ID on this console");
+        return false;
+    }
+    SDL_strlcpy(out, id, cap);
+    return true;
+}
+
+/* A random password: the server sets an account's password at its first
+ * login, so this one becomes the account's password. 16 characters from a
+ * 32-character alphabet (80 bits, no look-alike characters). */
+static bool random_password(char *out, size_t cap)
+{
+    static const char k_alphabet[] = "abcdefghijkmnpqrstuvwxyz23456789";
+    Uint8 rnd[16];
+    size_t i;
+    if (cap < sizeof(rnd) + 1 || !pk_secure_random(rnd, sizeof(rnd))) {
+        PK_WARN("arena: no secure random source for a password");
+        return false;
+    }
+    for (i = 0; i < sizeof(rnd); i++) {
+        out[i] = k_alphabet[rnd[i] & 31];
+    }
+    out[i] = '\0';
+    return true;
+}
+#endif
+
 static void account_load(void)
 {
     size_t n = 0;
@@ -71,21 +123,31 @@ static void account_load(void)
     SDL_strlcpy(s_acc.host, PK_3DS_DEFAULT_ARENA_HOST, sizeof(s_acc.host));
 #endif
     p = (char *)pk_fs_load_pref("arena.cfg", &n);
-    if (!p) {
-        return;
+    if (p) {
+        p = (char *)SDL_realloc(p, n + 1);
+        p[n] = 0;
+        for (line = SDL_strtok_r(p, "\r\n", &save); line; line = SDL_strtok_r(NULL, "\r\n", &save)) {
+            if (!SDL_strncmp(line, "host=", 5)) {
+                SDL_strlcpy(s_acc.host, line + 5, sizeof(s_acc.host));
+            } else if (!SDL_strncmp(line, "user=", 5)) {
+                SDL_strlcpy(s_acc.user, line + 5, sizeof(s_acc.user));
+            } else if (!SDL_strncmp(line, "password=", 9)) {
+                SDL_strlcpy(s_acc.pass, line + 9, sizeof(s_acc.pass));
+            }
+        }
+        SDL_free(p);
     }
-    p = (char *)SDL_realloc(p, n + 1);
-    p[n] = 0;
-    for (line = SDL_strtok_r(p, "\r\n", &save); line; line = SDL_strtok_r(NULL, "\r\n", &save)) {
-        if (!SDL_strncmp(line, "host=", 5)) {
-            SDL_strlcpy(s_acc.host, line + 5, sizeof(s_acc.host));
-        } else if (!SDL_strncmp(line, "user=", 5)) {
-            SDL_strlcpy(s_acc.user, line + 5, sizeof(s_acc.user));
-        } else if (!SDL_strncmp(line, "password=", 9)) {
-            SDL_strlcpy(s_acc.pass, line + 9, sizeof(s_acc.pass));
+#ifdef SDL_PLATFORM_3DS
+    /* no account yet: the console's NNID and a new random password, kept
+     * in arena.cfg at once (the password cannot be recovered otherwise) */
+    if (!s_acc.user[0] && !s_acc.pass[0]) {
+        char user[sizeof(s_acc.user)], pass[sizeof(s_acc.pass)];
+        if (default_user_3ds(user, sizeof(user)) && random_password(pass, sizeof(pass))) {
+            pk_arena_set_account(NULL, user, pass);
+            PK_INFO("arena: created a default account for '%s'", user);
         }
     }
-    SDL_free(p);
+#endif
 }
 
 void pk_arena_set_account(const char *host, const char *user, const char *password)
@@ -103,6 +165,17 @@ void pk_arena_set_account(const char *host, const char *user, const char *passwo
     }
     SDL_snprintf(buf, sizeof(buf), "host=%s\nuser=%s\npassword=%s\n", s_acc.host, s_acc.user, s_acc.pass);
     pk_fs_save_pref("arena.cfg", buf, SDL_strlen(buf));
+}
+
+bool pk_arena_get_account(char *user, size_t user_cap, char *password, size_t password_cap)
+{
+    account_load();
+    if (!s_acc.user[0] || !s_acc.pass[0]) {
+        return false;
+    }
+    SDL_strlcpy(user, s_acc.user, user_cap);
+    SDL_strlcpy(password, s_acc.pass, password_cap);
+    return true;
 }
 
 bool pk_arena_has_account(void)

@@ -167,6 +167,21 @@ if(WIN32)
     target_link_libraries(pkcore PUBLIC bcrypt)
 endif()
 
+if(NINTENDO_3DS)
+    # PhantomLink cloud save (net/pk_cloud.h): HTTPS with devkitPro's
+    # portlibs libcurl (mbedTLS) and zlib, which the 3ds-dev install brings.
+    find_path(PK_CURL_INCLUDE curl/curl.h REQUIRED)
+    find_path(PK_ZLIB_INCLUDE zlib.h REQUIRED)
+    foreach(_lib curl mbedtls mbedx509 mbedcrypto z)
+        find_library(PK_LIB_${_lib} ${_lib} REQUIRED)
+        list(APPEND PK_CLOUD_LIBS ${PK_LIB_${_lib}})
+    endforeach()
+    target_sources(pkcore PRIVATE src/net/pk_cloud.c src/platform/3ds/pk_cloud_3ds.c)
+    target_include_directories(pkcore PRIVATE ${PK_CURL_INCLUDE} ${PK_ZLIB_INCLUDE})
+    target_compile_definitions(pkcore PUBLIC PK_CLOUD_SAVE=1)
+    target_link_libraries(pkcore PUBLIC ${PK_CLOUD_LIBS} ctru)
+endif()
+
 if(IOS)
     # The iOS app (ios/) owns the process and starts the game itself: it
     # links pkmain (main.c as pk_embedded_main(), PK_EMBEDDED_MAIN), pkcore,
@@ -222,6 +237,14 @@ if(PK_BUILD_TESTS)
         target_compile_definitions(pk_identity_3ds_tests PRIVATE SDL_PLATFORM_3DS=1)
         pk_set_c99(pk_identity_3ds_tests)
         add_test(NAME pk_identity_3ds_tests COMMAND pk_identity_3ds_tests)
+        # the platform-independent part of the 3DS cloud save
+        find_package(ZLIB)
+        if(ZLIB_FOUND)
+            add_executable(pk_cloud_tests tests/test_cloud.c src/net/pk_cloud.c)
+            target_link_libraries(pk_cloud_tests PRIVATE pkcore ZLIB::ZLIB)
+            pk_set_c99(pk_cloud_tests)
+            add_test(NAME pk_cloud_tests COMMAND pk_cloud_tests)
+        endif()
     endif()
 endif()
 
@@ -231,7 +254,7 @@ if (NINTENDO_3DS)
     NAME "PhantomKingdom"
     DESCRIPTION "A portable reimplementation of the N-Gage game Pocket Kingdom: Own the World"
     AUTHOR "Michael Fitzmayer"
-    ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.png")
+    ICON "${CMAKE_CURRENT_SOURCE_DIR}/media/icon-3ds.png")
   ctr_create_3dsx(
     PhantomKingdom
     SMDH "${SMDH_FILE}")

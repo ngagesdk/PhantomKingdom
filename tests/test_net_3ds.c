@@ -8,7 +8,7 @@
 #include <string.h>
 
 #define memalign test_memalign
-#define free test_free
+#define free     test_free
 #include "../src/platform/3ds/sdl_net_3ds.c"
 #undef memalign
 #undef free
@@ -35,8 +35,16 @@ void test_free(void *ptr)
     free(ptr);
 }
 
-void LightLock_Lock(LightLock *lock) { assert(*lock == 0); *lock = 1; }
-void LightLock_Unlock(LightLock *lock) { assert(*lock == 1); *lock = 0; }
+void LightLock_Lock(LightLock *lock)
+{
+    assert(*lock == 0);
+    *lock = 1;
+}
+void LightLock_Unlock(LightLock *lock)
+{
+    assert(*lock == 1);
+    *lock = 0;
+}
 Result socInit(u32 *buffer, u32 size)
 {
     assert(buffer != NULL && ((uintptr_t)buffer % SOC_BUFFER_ALIGNMENT) == 0);
@@ -44,7 +52,11 @@ Result socInit(u32 *buffer, u32 size)
     ++soc_inits;
     return fail_soc_init ? -1 : 0;
 }
-Result socExit(void) { ++soc_exits; return fail_soc_exit ? -1 : 0; }
+Result socExit(void)
+{
+    ++soc_exits;
+    return fail_soc_exit ? -1 : 0;
+}
 bool SDL_SetError(const char *format, ...)
 {
     va_list ap;
@@ -53,7 +65,11 @@ bool SDL_SetError(const char *format, ...)
     va_end(ap);
     return false;
 }
-void SDL_Log(const char *format, ...) { (void)format; ++logs; }
+void SDL_Log(const char *format, ...)
+{
+    (void)format;
+    ++logs;
+}
 bool pk_sdl_net_init(void)
 {
     ++net_inits;

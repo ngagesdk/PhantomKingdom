@@ -425,10 +425,12 @@ static void test_floor_continuation(void)
             pk_b.team = 0;
             pk_b.formation = 0xd;
             pk_b.area = pk_b.spot = 0;
-            pk_b.mode = scenario == 2 ? 2 : scenario == 7 ? 0 : 3;
+            pk_b.mode = scenario == 2 ? 2 : scenario == 7 ? 0
+                                                          : 3;
             pk_b.won = scenario != 4;
             pk_mode_result(&g);
-            CHECK(g.world.areas[0][30] == (scenario == 3 ? 3 : scenario == 4 || scenario == 7 ? 1 : 2));
+            CHECK(g.world.areas[0][30] == (scenario == 3 ? 3 : scenario == 4 || scenario == 7 ? 1
+                                                                                              : 2));
             CHECK(g.world.units[0][7] == 7);
             g.curtain = PK_CURTAIN_NONE;
             g.timer = 10;
@@ -444,15 +446,15 @@ static void test_floor_continuation(void)
                     root->state = 2;
                     if (scenario == 6) {
                         for (i = 0; i < PK_EVENTS; i++) {
-                                g.world.events[i][1] = 1;
-                                }
-                            }
-                            if (scenario == 8) {
-                                g.key_code = PK_SC_BACK;
-                                pk_objects_update(&g);
-                                CHECK(g.phase == 3);
-                            }
-                            g.cursor = scenario == 1 || scenario == 2 ? 1 : 0;
+                            g.world.events[i][1] = 1;
+                        }
+                    }
+                    if (scenario == 8) {
+                        g.key_code = PK_SC_BACK;
+                        pk_objects_update(&g);
+                        CHECK(g.phase == 3);
+                    }
+                    g.cursor = scenario == 1 || scenario == 2 ? 1 : 0;
                     g.key_code = scenario == 5 ? PK_SC_NONE : PK_SC_5;
                     if (scenario == 5) {
                         g.tap = 1;
@@ -476,7 +478,8 @@ static void test_floor_continuation(void)
             } else {
                 CHECK(g.phase == 2);
             }
-            CHECK(g.world.areas[0][30] == (scenario == 2 || scenario == 3 ? 0 : scenario == 4 || scenario == 7 ? 1 : 2));
+            CHECK(g.world.areas[0][30] == (scenario == 2 || scenario == 3 ? 0 : scenario == 4 || scenario == 7 ? 1
+                                                                                                               : 2));
             g.curtain = PK_CURTAIN_HELD;
             pk_mode_result(&g);
             CHECK(g.mode == PK_MODE_FIELD);

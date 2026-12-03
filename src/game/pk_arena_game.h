@@ -16,6 +16,8 @@ extern int g_rival_count, g_rival_area;
 
 void pk_arena_set_account(const char *host, const char *user, const char *password);
 bool pk_arena_has_account(void);
+/* the account's user name and password; false when arena.cfg has none */
+bool pk_arena_get_account(char *user, size_t user_cap, char *password, size_t password_cap);
 void pk_mode_arena(pk_game *g);
 void pk_arena_tick(pk_game *g);
 bool pk_arena_send_online(pk_game *g);

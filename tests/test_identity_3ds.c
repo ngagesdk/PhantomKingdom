@@ -1,39 +1,49 @@
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
+#include "core/pk_log.h"
+#include "net/pk_identity.h"
+#include <3ds.h>
 #include <assert.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
-#include <3ds.h>
-#include "core/pk_log.h"
-#include "net/pk_identity.h"
 
 static char stored[512];
 static int init_calls, hash_calls, exit_calls, save_calls, errors;
 static int fail_init, fail_hash, fail_save;
 static u64 console_hash;
 
-Result cfguInit(void) { ++init_calls; return fail_init ? -1 : 0; }
+Result cfguInit(void)
+{
+    ++init_calls;
+    return fail_init ? -1 : 0;
+}
 void cfguExit(void) { ++exit_calls; }
 Result CFGU_GenHashConsoleUnique(u32 salt, u64 *hash)
 {
     assert(salt == 0x6a2d1);
     ++hash_calls;
-    if (fail_hash) return -1;
+    if (fail_hash) {
+        return -1;
+    }
     *hash = console_hash;
     return 0;
 }
 void pk_log(pk_log_level level, const char *fmt, ...)
 {
     (void)fmt;
-    if (level == PK_LOG_ERROR) ++errors;
+    if (level == PK_LOG_ERROR) {
+        ++errors;
+    }
 }
 void *pk_fs_load_pref(const char *name, size_t *len)
 {
     char *result;
     assert(strcmp(name, "identity.cfg") == 0);
-    if (!stored[0]) return NULL;
+    if (!stored[0]) {
+        return NULL;
+    }
     *len = strlen(stored);
     result = malloc(*len + 1);
     assert(result);
@@ -44,7 +54,9 @@ bool pk_fs_save_pref(const char *name, const void *data, size_t len)
 {
     assert(strcmp(name, "identity.cfg") == 0);
     ++save_calls;
-    if (fail_save) return false;
+    if (fail_save) {
+        return false;
+    }
     assert(len < sizeof(stored));
     memcpy(stored, data, len);
     stored[len] = '\0';

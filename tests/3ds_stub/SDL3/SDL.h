@@ -5,11 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 #define SDLCALL
-#define SDL_memcpy memcpy
-#define SDL_strlen strlen
-#define SDL_strncmp strncmp
+#define SDL_memcpy   memcpy
+#define SDL_strlen   strlen
+#define SDL_strncmp  strncmp
 #define SDL_snprintf snprintf
-#define SDL_free free
+#define SDL_free     free
 #define SDL_zeroa(a) memset((a), 0, sizeof(a))
 static inline size_t SDL_strlcpy(char *dst, const char *src, size_t cap)
 {

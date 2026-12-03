@@ -183,6 +183,8 @@ static void child(pk_object *o, pk_game *g)
         }
         o->x = row->x + 4;
         o->y = row->y + 1;
+        /* while sliding out the caller may already have changed
+         * g->dlg_type, so keep the index and kind of the last frame */
         if (root && root->update != pk_item_list_update) {
             idx = o->work[0];
         } else {
@@ -190,14 +192,16 @@ static void child(pk_object *o, pk_game *g)
             if (idx != o->work[0]) {
                 load_preview(g, o->arg1);
             }
+            o->work[1] = g->dlg_type;
         }
         o->work[0] = idx;
         if (idx == 0xff || idx < 0) {
             o->flags &= ~(Uint32)PK_OBJ_SPRITE;
         } else {
-            const Uint16 *name = g->dlg_type < PK_KIND_EQUIP ? pk_r.item[o->arg1].name : pk_r.equip[o->arg1].name;
+            int kind = o->work[1];
+            const Uint16 *name = kind < PK_KIND_EQUIP ? pk_r.item[o->arg1].name : pk_r.equip[o->arg1].name;
             o->flags |= PK_OBJ_SPRITE;
-            o->frame = pk_app_i32(TBL_KIND_ICON + (Uint32)g->dlg_type * 4u);
+            o->frame = pk_app_i32(TBL_KIND_ICON + (Uint32)kind * 4u);
             pk_drawq_text(&g->drawq, name, o->x + 0x18, o->y + 0xe, 0, PK_ALIGN_LEFT, 0, PK_FONT_LEGEND);
         }
         break;

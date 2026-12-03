@@ -111,6 +111,34 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
 
+  # Nintendo 3DS homebrew (.3dsx), experimental. Built with devkitARM; SDL3
+  # and SDL3_net are fetched by CMake like on the other platforms (see
+  # docs/BUILD.md). The unit tests do not run on the target.
+  n3ds:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/3DS.cmake" \
+            -DCMAKE_BUILD_TYPE=Release -DPK_BUILD_TESTS=OFF
+      - name: Build
+        run: cmake --build build
+      - name: Collect
+        run: |
+          mkdir -p dist
+          f=$(find build -maxdepth 2 -name PhantomKingdom.3dsx | head -n 1)
+          if [ -z "$f" ]; then echo "::error::PhantomKingdom.3dsx not built"; exit 1; fi
+          cp "$f" dist/
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pocketkingdom-n3ds
+          path: dist/*.3dsx
+          if-no-files-found: error
+
   # iOS app: unit tests in the simulator and an unsigned device build
   # (no signing secrets and no Game Center in CI). The Xcode project builds
   # the engine with CMake in its first build phase.
@@ -136,12 +164,12 @@ jobs:
             -destination 'generic/platform=iOS' -configuration Release \
             PK_GAME_CENTER=NO CODE_SIGNING_ALLOWED=NO build
 
-  # Rolling pre-release with the APK of the latest build of main. Published
-  # only when all builds and tests pass; the desktop packages stay workflow
-  # artifacts.
+  # Rolling pre-release with the APK and the 3DSX of the latest build of
+  # main. Published only when all builds and tests pass; the desktop
+  # packages stay workflow artifacts.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [linux, windows, android]
+    needs: [linux, windows, android, n3ds]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -153,6 +181,10 @@ jobs:
         with:
           name: pocketkingdom-android
           path: android-build
+      - uses: actions/download-artifact@v8
+        with:
+          name: pocketkingdom-n3ds
+          path: n3ds-build
       - name: Select APK
         run: |
           # the signed release APK when CI has the signing secrets, otherwise
@@ -169,6 +201,7 @@ jobs:
           else
             echo "::error::no installable APK found"; exit 1
           fi
+          cp n3ds-build/PhantomKingdom.3dsx PhantomKingdom.3dsx
       - name: Remove previous CI release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -186,7 +219,11 @@ jobs:
             Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
             `${{ env.APK_NAME }}` - Android app, ${{ env.APK_KIND }}. Contains the program, the font files and the artwork, no game data (see android/README.md).
-          files: ${{ env.APK_NAME }}
+
+            `PhantomKingdom.3dsx` - Nintendo 3DS homebrew, experimental and not yet validated on hardware. No game data (see docs/BUILD.md).
+          files: |
+            ${{ env.APK_NAME }}
+            PhantomKingdom.3dsx
           draft: false
           prerelease: true
           make_latest: false
