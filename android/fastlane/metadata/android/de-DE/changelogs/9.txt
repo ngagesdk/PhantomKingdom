@@ -1,0 +1,1 @@
+- Items und Symbole werden beim Ausblenden jetzt korrekt angezeigt.

@@ -1,0 +1,1 @@
+- Fix wrong item names and icons while the item list slides out.
