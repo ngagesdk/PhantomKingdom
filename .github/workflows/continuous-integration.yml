@@ -149,7 +149,7 @@ jobs:
       - name: Install build dependencies
         run: apk add --no-cache cmake ninja
       - name: Install curl for cloud saves
-        run: psp-pacman -S --noconfirm curl
+        run: psp-pacman -S --needed --noconfirm curl
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
