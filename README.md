@@ -5,20 +5,22 @@
 [![Continuous Integration](https://github.com/ngagesdk/PhantomKingdom/actions/workflows/continuous-integration.yml/badge.svg)](https://github.com/ngagesdk/PhantomKingdom/actions/workflows/continuous-integration.yml)
 [![Join Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?logo=discord&logoColor=white)](https://discord.gg/z3yzYPC49J)
 
-**Play Pocket Kingdom: Own the World on your Android phone, online again.**
+**Play Pocket Kingdom: Own the World on Android, iOS and Nintendo 3DS, online again.**
 
 Pocket Kingdom: Own the World (SEGA / Sonic Team, 2004) was one of the
 N-Gage's online games: you build up a kingdom, form parties of units and
 fight other players' kingdoms. Its online service, **N-Gage Arena**, was
-shut down in 2010, and the game has been limited to the N-Gage ever since.
+shut down in 2010.
 
-PhantomKingdom brings the game to your Android phone. It is a
+PhantomKingdom brings the game to Android, iOS and Nintendo 3DS. It is a
 reimplementation of the original program that runs with the data files of
 your own game card, so no game data is included or downloaded.
 
-It goes online through [PhantomLink](https://github.com/ngagesdk/PhantomLink),
-the replacement for N-Gage Arena, and plays together with other PhantomKingdom
-players and with original N-Gages connected to the same server.
+The ports connect through [PhantomLink](https://github.com/ngagesdk/PhantomLink),
+a replacement for N-Gage Arena. Android, iOS and 3DS players can play together
+and cross-play with original N-Gages connected to the same server. PhantomLink
+cloud saves also let you continue the same kingdom between Android and 3DS
+(using the same Arena account).
 
 **Online Mode:** To unlock online play, defeat the Boss Kingdom on the third
 map to obtain the Online Crest. Once you have it, you can connect to N-Gage
@@ -47,8 +49,9 @@ stays the same until the app is uninstalled.
 - Imports your game data from a ZIP archive or a folder, without any
   storage permission.
 - Save games in the original format, included in Android backups, with optional
-  independent sync through PhantomLink or Google Play Games (Google Play version).
-  PhantomLink sync requires an existing account and an HTTPS-enabled server.
+  PhantomLink cloud sync shared across Android, iOS and 3DS, or Google Play Games
+  sync (Google Play version). PhantomLink sync requires an existing account and
+  an HTTPS-enabled server.
 
 ## Quickstart
 

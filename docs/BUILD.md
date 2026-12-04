@@ -23,7 +23,7 @@ downloaded and built automatically (FetchContent).
   then builds static libraries (`pkmain` is `src/main.c` built as
   `pk_embedded_main()`), see [ios/README.md](../ios/README.md).
 
-### Nintendo 3DS (experimental)
+### Nintendo 3DS
 
 Install devkitPro's devkitARM, libctru and 3DS tools, plus CMake, Ninja and
 Git. The 3DS cloud-save backend also requires the devkitPro packages
