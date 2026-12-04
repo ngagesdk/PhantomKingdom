@@ -818,7 +818,7 @@ static struct
 static void dict_name(int k, Uint16 *out, int cap)
 {
     size_t n = 0;
-    Uint8 *d = (Uint8 *)pk_fs_load("itemdata.dat", &n);
+    Uint8 *d = (Uint8 *)pk_fs_load_localized("itemdata.dat", &n);
     int idx = (int)pk_app_i32(0x1009dd4cu + (Uint32)k * 16u + 12u), i = 0;
     size_t off = (size_t)pk_app_i32(0x100abeb0u + 6u * 4u) + (size_t)idx * 0x40u;
     out[0] = 0;

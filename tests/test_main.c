@@ -352,6 +352,65 @@ static void test_upgrade_confirmation(void)
     pk_game_shutdown(&g);
 }
 
+static void test_rank_dictionary_languages(const char *dir)
+{
+    static const char *const names[] = { "english", "french", "german", "italian", "spanish" };
+    static pk_game g;
+    pk_object root;
+    Uint8 record[0x40];
+    char path[PK_PATH_MAX];
+    int i;
+    bool ok = true;
+
+    SDL_zeroa(record);
+    record[0] = 'R';
+    SDL_snprintf(path, sizeof(path), "%s/itemdata.dat", dir);
+    ok = SDL_SaveFile(path, record, sizeof(record));
+    for (i = 0; i < (int)SDL_arraysize(names); i++) {
+        SDL_snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
+        if (i != 0) {
+            ok = SDL_CreateDirectory(path) && ok;
+        }
+        SDL_snprintf(path, sizeof(path), "%s/%s/itemdata.dat", dir, names[i]);
+        record[0] = (Uint8)('A' + i);
+        ok = SDL_SaveFile(path, record, sizeof(record)) && ok;
+    }
+    CHECK(ok);
+    if (ok) {
+        pk_game_init(&g);
+        SDL_zero(root);
+        root.state = 0x30;
+        g.world.b5bc[0] = 0;
+        pk_drawq_reset(&g.drawq);
+        pk_rankup_update(&root, &g);
+        CHECK(g.drawq.text_count == 5);
+        g.world.b5bc[0] = 1;
+        for (i = 0; i < (int)SDL_arraysize(names); i++) {
+            pk_fs_set_language((pk_language)i);
+            pk_drawq_reset(&g.drawq);
+            pk_rankup_update(&root, &g);
+            CHECK(g.drawq.text_count == 6);
+            CHECK(g.drawq.text[1].text[0] == 'A' + i && g.drawq.text[1].text[1] == 0);
+        }
+        SDL_snprintf(path, sizeof(path), "%s/german/itemdata.dat", dir);
+        CHECK(SDL_RemovePath(path));
+        pk_fs_set_language(PK_LANG_GERMAN);
+        pk_drawq_reset(&g.drawq);
+        pk_rankup_update(&root, &g);
+        CHECK(g.drawq.text_count == 6 && g.drawq.text[1].text[0] == 'R');
+        pk_game_shutdown(&g);
+    }
+    pk_fs_set_language(PK_LANG_ENGLISH);
+    for (i = 0; i < (int)SDL_arraysize(names); i++) {
+        SDL_snprintf(path, sizeof(path), "%s/%s/itemdata.dat", dir, names[i]);
+        SDL_RemovePath(path);
+        if (i != 0) {
+            SDL_snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
+            SDL_RemovePath(path);
+        }
+    }
+}
+
 static void test_floor_continuation(void)
 {
     static const char *const files[] = {
@@ -390,6 +449,7 @@ static void test_floor_continuation(void)
         put32(app + 0x4c, PK_APP_CODE_BASE);
         put32(app + 0x64, (Uint32)header_size);
         put32(app + header_size + 0xac7dc, 3);
+        put32(app + header_size + 0xabecc + 6 * 4, 1);
         SDL_snprintf(path, sizeof(path), "%s/6rah.app", dir);
         ok = SDL_SaveFile(path, app, header_size + code_size) && ok;
         SDL_free(app);
@@ -425,6 +485,7 @@ static void test_floor_continuation(void)
     ok = pk_app_load() && ok;
     CHECK(ok);
     if (ok) {
+        test_rank_dictionary_languages(dir);
         /* Yes, No in modes 2/3, final floor, loss, touch, full queue,
          * ordinary battle and Back on the choice. */
         for (scenario = 0; scenario < 9; scenario++) {
