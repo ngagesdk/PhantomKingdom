@@ -106,8 +106,9 @@ the executable, `assets/` and the license files into one folder.
 
 `.github/workflows/continuous-integration.yml` builds and tests Linux and
 Windows, builds Android APKs and Nintendo 3DS, PSP and Vita homebrew, and
-tests the iOS app in the simulator. The console builds are experimental;
-packages contain no game data. The Linux job also runs `tools/check_reset.py`
+tests the iOS app in the simulator. The rolling CI release includes the Android
+app, 3DSX, PSP ZIP and Vita VPK. The console builds are experimental; packages
+contain no game data. The Linux job also runs `tools/check_reset.py`
 to check that `pk_reset_all()` (`src/core/pk_reset.h`) resets every static and global
 variable of the engine, so the iOS app can start the game more than once
 in one process.

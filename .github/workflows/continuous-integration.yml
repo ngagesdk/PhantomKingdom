@@ -242,12 +242,12 @@ jobs:
             -destination 'generic/platform=iOS' -configuration Release \
             PK_GAME_CENTER=NO CODE_SIGNING_ALLOWED=NO build
 
-  # Rolling pre-release with the APK and the 3DSX of the latest build of
-  # main. Published only when all builds and tests pass; the desktop
+  # Rolling pre-release with the APK and homebrew packages of the latest
+  # build of main. Published only when all builds and tests pass; the desktop
   # packages stay workflow artifacts.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [linux, windows, android, n3ds]
+    needs: [linux, windows, android, n3ds, psp, psvita]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -263,7 +263,15 @@ jobs:
         with:
           name: pocketkingdom-n3ds
           path: n3ds-build
-      - name: Select APK
+      - uses: actions/download-artifact@v8
+        with:
+          name: pocketkingdom-psp
+          path: psp-build
+      - uses: actions/download-artifact@v8
+        with:
+          name: pocketkingdom-psvita
+          path: psvita-build
+      - name: Select APK and package consoles
         run: |
           # the signed release APK when CI has the signing secrets, otherwise
           # the debug APK (an unsigned release APK does not install)
@@ -280,6 +288,10 @@ jobs:
             echo "::error::no installable APK found"; exit 1
           fi
           cp n3ds-build/PhantomKingdom.3dsx PhantomKingdom.3dsx
+          mkdir -p psp-release/PSP/GAME/PKNG00001
+          cp -R psp-build/. psp-release/PSP/GAME/PKNG00001/
+          (cd psp-release && zip -qr ../PhantomKingdom-PSP.zip PSP)
+          cp psvita-build/PhantomKingdom.vpk PhantomKingdom-PSVita.vpk
       - name: Remove previous CI release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -299,9 +311,13 @@ jobs:
             `${{ env.APK_NAME }}` - Android app, ${{ env.APK_KIND }}. Contains the program, the font files and the artwork, no game data (see android/README.md).
 
             `PhantomKingdom.3dsx` - Nintendo 3DS homebrew. No game data (see docs/BUILD.md).
+            `PhantomKingdom-PSP.zip` - PSP homebrew; extract to the memory stick root. No game data (see docs/BUILD.md).
+            `PhantomKingdom-PSVita.vpk` - PlayStation Vita homebrew. No game data (see docs/BUILD.md).
           files: |
             ${{ env.APK_NAME }}
             PhantomKingdom.3dsx
+            PhantomKingdom-PSP.zip
+            PhantomKingdom-PSVita.vpk
           draft: false
           prerelease: true
           make_latest: false
