@@ -103,19 +103,21 @@ appearance upgrade, and immediately before each area search. This refresh
 ensures other players' search results use the current castle, transporter,
 mark and colour.
 
-## Cloud save on 3DS
+## Cloud saves on consoles
 
-The 3DS syncs the same PhantomLink cloud save as the Android and iOS apps
-(`<origin>/v1/phantom-kingdom/save`, one ZIP with `save.dat` and
-`identity.cfg` per Arena account; `net/pk_cloud.c`,
-`platform/3ds/pk_cloud_3ds.c`), so a kingdom can move between a phone and
-the 3DS:
+The 3DS, PSP, and Vita sync the same PhantomLink cloud save as the Android
+and iOS apps (`<origin>/v1/phantom-kingdom/save`, one ZIP with `save.dat`
+and `identity.cfg` per Arena account; `net/pk_cloud.c`,
+`platform/pk_cloud_curl.c`), so a kingdom can move between a phone and a
+console:
 
 - The server is `server=` in `cloud.cfg` (written on first start with
   `https://phantom-kingdom.de`); an empty value turns cloud save off. The
-  account is the one in `arena.cfg`. To share a kingdom, both devices
-  need the same account: put the phone app's Arena user name and password
-  into the 3DS's `arena.cfg` (or the 3DS's into the app).
+  account is the one in `arena.cfg`. Both files are in the preference folder
+  (`ngagesdk/PocketKingdom` inside the PSP game folder, or
+  `ux0:/data/ngagesdk/PocketKingdom` on Vita). To share a kingdom, both
+  devices need the same account: put the phone app's Arena user name and
+  password into the console's `arena.cfg` (or the console's into the app).
 - At start-up, before the save is read, the server's save has priority:
   it replaces the console's save (and N-Gage ID, so the Arena account
   keeps working) unless the server is unchanged since this console last
@@ -128,10 +130,11 @@ the 3DS:
   local save differs and the server revision also changed, automatic sync
   stops to preserve both copies. Back up `save.dat` and `identity.cfg`
   before resolving the conflict manually.
-- The 3DS's system HTTPS service knows neither ECDSA certificates nor the
-  Let's Encrypt roots, so the build uses libcurl with mbedTLS from
-  devkitPro's portlibs and carries ISRG Root X1 and X2 itself.
-  `cloud.state` records the last synced revision.
+- Console builds use libcurl with TLS certificate verification and bundle
+  ISRG Root X1 and X2 in `cloud-ca.pem` in the preference folder.
+  `cloud.state` records the last synced revision. PSP and Vita builds require
+  their SDK's curl package; TLS trust roots are bundled because system stores
+  may be outdated.
 
 ## Testing against a server
 

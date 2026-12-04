@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* The platform-independent part of the 3DS cloud save (net/pk_cloud.c). */
+/* The platform-independent part of console cloud save (net/pk_cloud.c). */
 #ifdef NDEBUG
 #undef NDEBUG
 #endif

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
-/* Root certificates for the PhantomLink sync server (Let's Encrypt): the
- * 3DS system store has neither. ISRG Root X1 (RSA) and ISRG Root X2
- * (ECDSA; the server's chain is also cross-signed by X1). */
+/* Root certificates for the PhantomLink sync server (Let's Encrypt). ISRG
+ * Root X1 (RSA) and X2 (ECDSA; the server chain is also cross-signed by X1)
+ * are bundled for console TLS stacks with outdated certificate stores. */
 static const char k_cloud_ca[] =
     /* ISRG Root X1 */
     "-----BEGIN CERTIFICATE-----\n"

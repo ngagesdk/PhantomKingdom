@@ -62,10 +62,11 @@ on interface enumeration, including broadcast discovery, are unavailable.
 
 ### Sony PSP
 
-The PSP build uses PSPDEV and a patched copy of the fetched SDL3_net 3.2.0;
-`PK_USE_SYSTEM_SDL` is not supported. The adapter uses the PSP network and
-resolver services for IPv4 TCP and UDP. It does not enumerate interfaces or
-support IPv6 and interface-based broadcast discovery. It owns these services
+The PSP build uses PSPDEV, its curl package for cloud-save HTTPS, and a
+patched copy of the fetched SDL3_net 3.2.0; `PK_USE_SYSTEM_SDL` is not
+supported. The adapter uses the PSP network and resolver services for IPv4
+TCP and UDP. It does not enumerate interfaces or support IPv6 and interface-
+based broadcast discovery. It owns these services
 from the first successful `NET_Init` until the final `NET_Quit`; destroy
 network objects before the final shutdown.
 
@@ -81,11 +82,12 @@ but has not yet been verified on hardware or in an emulator.
 
 Copy the contents of your own game's `System/Apps/6RAH` directory to
 `ux0:/data/ngagesdk/PocketKingdom/6rah`. Configure and connect Wi-Fi in the
-Vita's system settings before playing online. The VitaSDK build uses a patched
-copy of the fetched SDL3_net 3.2.0 and native SceNet IPv4 TCP, UDP and DNS;
-`PK_USE_SYSTEM_SDL` is not supported. IPv6, interface enumeration and broadcast
-are unavailable. Destroy network objects before the final `NET_Quit`, and
-coordinate SceNet's process-wide lifetime with any other network subsystem.
+Vita's system settings before playing online. The VitaSDK build uses its curl
+package for cloud-save HTTPS, a patched copy of the fetched SDL3_net 3.2.0,
+and native SceNet IPv4 TCP, UDP and DNS;
+`PK_USE_SYSTEM_SDL` is not supported. IPv6, interface enumeration and broadcast are unavailable.
+Destroy network objects before the final `NET_Quit`, and coordinate SceNet's
+process-wide lifetime with any other network subsystem.
 The SDK's default DNS timeout and shutdown behavior have not been verified on
 hardware. Neither console's networking has been tested on hardware or in an
 emulator.

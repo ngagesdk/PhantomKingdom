@@ -465,8 +465,7 @@ int main(int argc, char **argv)
     if (opt.account_user || opt.account_pass || opt.arena_host_set) {
         pk_arena_set_account(opt.arena_host_set ? opt.arena_host : NULL, opt.account_user, opt.account_pass);
     }
-    /* 3DS: the PhantomLink cloud save before the save is read; it may
-     * bring the N-Gage ID of another device with it */
+    /* Sync before the save is read; a cloud restore may also replace the ID. */
     if (!opt.imei && pk_cloud_startup() && !pk_identity_init(NULL)) {
         pk_cloud_shutdown();
         shutdown_net(net_initialized);

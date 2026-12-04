@@ -373,7 +373,7 @@ bool pk_world_save(const pk_game *g)
     pk_world_serialize(g, buf);
     ok = pk_fs_save_pref("save.dat", buf, PK_SAVE_SIZE);
     if (ok) {
-        pk_cloud_saved(buf, PK_SAVE_SIZE); /* 3DS: PhantomLink cloud save */
+        pk_cloud_saved(buf, PK_SAVE_SIZE); /* console cloud save */
     }
     SDL_free(buf);
     if (!ok) {

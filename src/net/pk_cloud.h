@@ -8,12 +8,12 @@
  * identity.cfg, authenticated with the Arena user name and password (HTTP
  * Basic), versioned by a numeric ETag ("<revision>").
  *
- * The 3DS build syncs it itself (platform/3ds/pk_cloud_3ds.c): at start-up,
- * before the save is read, the server's save wins whenever it changed since
- * the last sync from this console (or the console never synced); the save
- * it replaces is kept in save-before-phantomlink.zip. After each save the
- * new save is uploaded in the background, guarded by If-Match, so a save
- * made meanwhile on another device is never overwritten.
+ * The 3DS, PSP, and Vita builds sync it at start-up before the save is read.
+ * The server's save wins whenever it changed since the last sync from this
+ * console (or the console never synced); the replaced save is kept in
+ * save-before-phantomlink.zip. After each save the new save is uploaded in
+ * the background, guarded by If-Match, so another device's save is not
+ * overwritten.
  *
  * This file: the parts without networking (archive format, validation,
  * sync decision), shared with the unit tests. */
@@ -90,8 +90,8 @@ typedef enum pk_cloud_action
 pk_cloud_action pk_cloud_decide(const pk_cloud_archive *local, const pk_cloud_archive *remote,
                                 const char *remote_etag, const pk_cloud_state *base);
 
-/* The platform side (pk_cloud_3ds.c); no-ops where cloud save is not
- * built in. */
+/* The console backend (platform/pk_cloud_curl.c); no-ops where cloud save
+ * is not built in. */
 #ifdef PK_CLOUD_SAVE
 /* Blocking: brings save.dat and identity.cfg up to date with the server.
  * Call after pk_identity_init and before the save is read; true when it

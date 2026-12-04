@@ -1,17 +1,10 @@
 /* SPDX-License-Identifier: MIT */
-/* PhantomLink cloud save on the 3DS (net/pk_cloud.h): HTTPS through
- * libcurl and mbedTLS from devkitPro's portlibs. The system's HTTP service
- * (httpc) cannot be used: it knows neither ECDSA certificates nor the
- * Let's Encrypt roots the server's chain needs.
+/* PhantomLink cloud save (net/pk_cloud.h): HTTPS through libcurl. The Arena
+ * account in arena.cfg is shared with the Android and iOS apps; the last
+ * synced revision is kept in cloud.state. The bundled Let's Encrypt roots
+ * allow verification on consoles whose system stores are outdated.
  *
- * Settings: cloud.cfg in the preference folder, "server=<https origin>";
- * an empty server turns cloud save off. The account is the Arena account
- * of arena.cfg, the same one the Android or iOS app must use. What was
- * last synced is kept in cloud.state.
- *
- * Every request runs on a worker thread with its own stack (the main
- * thread's 32 KB are too little for a TLS handshake) at a priority below
- * the game's, so an upload never holds up a frame. */
+ * Requests run on a worker thread so uploads never hold up a frame. */
 
 /* curl's headers need fd_set, which newlib hides under strict C99 */
 #define _DEFAULT_SOURCE
@@ -20,31 +13,54 @@
 #include "core/pk_log.h"
 #include "game/pk_arena_game.h"
 #include "net/pk_cloud.h"
-#include "platform/3ds/pk_cloud_ca.h"
+#include "platform/pk_cloud_ca.h"
 
-#include <3ds.h>
 #include <SDL3/SDL.h>
 #include <curl/curl.h>
 
-#define CONFIG_FILE  "cloud.cfg"
-#define STATE_FILE   "cloud.state"
-#define BACKUP_FILE  "save-before-phantomlink.zip"
-#define STACK_SIZE   (128 * 1024)
-#define JOIN_TIMEOUT 40000000000ULL /* ns: longer than one request (30 s) */
+#define CONFIG_FILE "cloud.cfg"
+#define STATE_FILE  "cloud.state"
+#define CA_FILE     "cloud-ca.pem"
+#define BACKUP_FILE "save-before-phantomlink.zip"
 
 static struct
 {
     bool enabled, blocked, curl_ready;
-    char url[256], user[32], pass[64], scope_user[32];
+    char url[256], ca_path[PK_PATH_MAX], user[32], pass[64], scope_user[32];
     pk_cloud_state state;
 } s_cloud;
 
-/* the upload worker */
-static Thread s_worker;
-static LightLock s_lock;
-static LightEvent s_wake;
+static SDL_Thread *s_worker;
+static SDL_Mutex *s_lock;
+static SDL_Semaphore *s_wake;
 static bool s_quit, s_has_pending;
 static pk_cloud_archive s_pending;
+
+static SDL_Thread *create_cloud_thread(SDL_ThreadFunction fn, const char *name, void *arg)
+{
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_Thread *thread;
+    if (!props) {
+        return NULL;
+    }
+    if (!SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_ENTRY_FUNCTION_POINTER, (void *)fn) ||
+        !SDL_SetStringProperty(props, SDL_PROP_THREAD_CREATE_NAME_STRING, name) ||
+        !SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_USERDATA_POINTER, arg) ||
+        !SDL_SetNumberProperty(props, SDL_PROP_THREAD_CREATE_STACKSIZE_NUMBER, 128 * 1024)) {
+        SDL_DestroyProperties(props);
+        return NULL;
+    }
+    thread = SDL_CreateThreadWithProperties(props);
+    SDL_DestroyProperties(props);
+    return thread;
+}
+
+static void lower_cloud_thread_priority(void)
+{
+    if (!SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW)) {
+        PK_WARN("cloud: could not lower worker priority: %s", SDL_GetError());
+    }
+}
 
 /* ---- settings and state --------------------------------------------- */
 static void config_load(char *server, size_t cap)
@@ -189,24 +205,26 @@ static long request(const Uint8 *data, size_t len, const char *cond, response *r
 {
     CURL *c = curl_easy_init();
     struct curl_slist *headers = NULL;
-    struct curl_blob ca;
     CURLcode rc;
     long status = 0;
     SDL_zerop(r);
     if (!c) {
         return 0;
     }
-    ca.data = (void *)k_cloud_ca;
-    ca.len = sizeof(k_cloud_ca) - 1;
-    ca.flags = CURL_BLOB_NOCOPY;
     headers = curl_slist_append(headers, "Cache-Control: no-store");
     curl_easy_setopt(c, CURLOPT_URL, s_cloud.url);
+#if LIBCURL_VERSION_NUM >= 0x075500
     curl_easy_setopt(c, CURLOPT_PROTOCOLS_STR, "https");
-    curl_easy_setopt(c, CURLOPT_CAINFO_BLOB, &ca);
+#else
+    curl_easy_setopt(c, CURLOPT_PROTOCOLS, (long)CURLPROTO_HTTPS);
+#endif
+    curl_easy_setopt(c, CURLOPT_CAINFO, s_cloud.ca_path);
+    curl_easy_setopt(c, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(c, CURLOPT_SSL_VERIFYHOST, 2L);
     curl_easy_setopt(c, CURLOPT_HTTPAUTH, (long)CURLAUTH_BASIC);
     curl_easy_setopt(c, CURLOPT_USERNAME, s_cloud.user);
     curl_easy_setopt(c, CURLOPT_PASSWORD, s_cloud.pass);
-    curl_easy_setopt(c, CURLOPT_USERAGENT, "PhantomKingdom-3DS");
+    curl_easy_setopt(c, CURLOPT_USERAGENT, "PhantomKingdom-console");
     curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 10L);
     curl_easy_setopt(c, CURLOPT_TIMEOUT, 30L);
@@ -311,7 +329,7 @@ static bool apply_remote(const pk_cloud_archive *local, const pk_cloud_archive *
     return true;
 }
 
-static void startup_sync(void *arg)
+static int SDLCALL startup_sync(void *arg)
 {
     bool *replaced = (bool *)arg;
     pk_cloud_archive local, remote;
@@ -321,6 +339,7 @@ static void startup_sync(void *arg)
     response r;
     long status;
 
+    lower_cloud_thread_priority();
     SDL_zero(remote);
     status = request(NULL, 0, NULL, &r);
     if (status == 200) {
@@ -339,7 +358,7 @@ static void startup_sync(void *arg)
         PK_WARN("cloud: sync skipped, playing the save on this console");
         SDL_free(r.body);
         pk_cloud_archive_free(&local);
-        return;
+        return 0;
     }
     SDL_free(r.body);
 
@@ -379,14 +398,23 @@ static void startup_sync(void *arg)
     }
     pk_cloud_archive_free(&local);
     pk_cloud_archive_free(&remote);
+    return 0;
 }
 
-static Thread spawn(ThreadFunc fn, void *arg)
+static bool prepare_ca(void)
 {
-    s32 prio = 0x30;
-    svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
-    /* below the game's priority: runs while the game waits for a frame */
-    return threadCreate(fn, arg, STACK_SIZE, prio < 0x3f ? prio + 1 : prio, -2, false);
+    const char *pref = pk_fs_pref_dir();
+    size_t n = SDL_strlen(pref);
+    if (!n || n + sizeof(CA_FILE) + 1 > sizeof(s_cloud.ca_path)) {
+        return false;
+    }
+    SDL_snprintf(s_cloud.ca_path, sizeof(s_cloud.ca_path), "%s%s%s", pref,
+                 pref[n - 1] == '/' || pref[n - 1] == '\\' ? "" : "/", CA_FILE);
+    if (!pk_fs_save_pref(CA_FILE, k_cloud_ca, sizeof(k_cloud_ca) - 1)) {
+        PK_WARN("cloud: could not write " CA_FILE);
+        return false;
+    }
+    return true;
 }
 
 bool pk_cloud_startup(void)
@@ -394,7 +422,7 @@ bool pk_cloud_startup(void)
     char server[200];
     bool replaced = false;
     size_t i;
-    Thread t;
+    SDL_Thread *t;
 
     config_load(server, sizeof(server));
     if (!server[0]) {
@@ -415,52 +443,60 @@ bool pk_cloud_startup(void)
         s_cloud.scope_user[i] = (ch >= 'A' && ch <= 'Z') ? (char)(ch + 32) : ch;
     }
     s_cloud.scope_user[i] = '\0';
+    if (!prepare_ca()) {
+        return false;
+    }
     if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
         PK_WARN("cloud: curl_global_init failed");
         return false;
     }
     s_cloud.curl_ready = true;
+    s_lock = SDL_CreateMutex();
+    s_wake = SDL_CreateSemaphore(0);
+    if (!s_lock || !s_wake) {
+        PK_WARN("cloud: could not initialize worker synchronization: %s", SDL_GetError());
+        pk_cloud_shutdown();
+        return false;
+    }
     s_cloud.enabled = true;
-    LightLock_Init(&s_lock);
-    LightEvent_Init(&s_wake, RESET_STICKY);
     state_load();
 
     PK_INFO("cloud: syncing with %s as '%s'", server, s_cloud.user);
-    t = spawn(startup_sync, &replaced);
+    t = create_cloud_thread(startup_sync, "PhantomLink cloud startup", &replaced);
     if (!t) {
-        PK_WARN("cloud: could not start the sync thread");
+        PK_WARN("cloud: could not start the sync thread: %s", SDL_GetError());
+        pk_cloud_shutdown();
         return false;
     }
-    threadJoin(t, U64_MAX);
-    threadFree(t);
+    SDL_WaitThread(t, NULL);
     return replaced;
 }
 
 /* ---- uploads after saving ---------------------------------------------- */
-static void upload_worker(void *arg)
+static int SDLCALL upload_worker(void *arg)
 {
     (void)arg;
+    lower_cloud_thread_priority();
     for (;;) {
         pk_cloud_archive a;
         char etag[PK_CLOUD_ETAG_MAX + 1];
         Uint32 fp;
         long status;
 
-        LightLock_Lock(&s_lock);
+        SDL_LockMutex(s_lock);
         if (!s_has_pending) {
             bool quit = s_quit;
-            LightLock_Unlock(&s_lock);
+            SDL_UnlockMutex(s_lock);
             if (quit) {
                 break;
             }
-            LightEvent_Wait(&s_wake);
-            LightEvent_Clear(&s_wake);
+            SDL_WaitSemaphore(s_wake);
             continue;
         }
         a = s_pending; /* only the newest save is uploaded */
         SDL_zero(s_pending);
         s_has_pending = false;
-        LightLock_Unlock(&s_lock);
+        SDL_UnlockMutex(s_lock);
 
         fp = pk_cloud_fingerprint(&a);
         if (!s_cloud.blocked && !(s_cloud.state.valid && !s_cloud.state.legacy && s_cloud.state.local == fp)) {
@@ -474,6 +510,7 @@ static void upload_worker(void *arg)
         }
         pk_cloud_archive_free(&a);
     }
+    return 0;
 }
 
 void pk_cloud_saved(const void *save, size_t len)
@@ -491,40 +528,39 @@ void pk_cloud_saved(const void *save, size_t len)
     }
     SDL_memcpy(a.save, save, len);
     a.save_len = len;
-    LightLock_Lock(&s_lock);
+    SDL_LockMutex(s_lock);
     pk_cloud_archive_free(&s_pending);
     s_pending = a;
     s_has_pending = true;
-    LightLock_Unlock(&s_lock);
+    SDL_UnlockMutex(s_lock);
     if (!s_worker) {
-        s_worker = spawn(upload_worker, NULL);
+        s_worker = create_cloud_thread(upload_worker, "PhantomLink cloud upload", NULL);
         if (!s_worker) {
-            PK_WARN("cloud: could not start the upload thread");
+            PK_WARN("cloud: could not start the upload thread: %s", SDL_GetError());
             s_cloud.enabled = false;
             return;
         }
     }
-    LightEvent_Signal(&s_wake);
+    SDL_SignalSemaphore(s_wake);
 }
 
 void pk_cloud_shutdown(void)
 {
     if (s_worker) {
-        LightLock_Lock(&s_lock);
+        SDL_LockMutex(s_lock);
         s_quit = true;
-        LightLock_Unlock(&s_lock);
-        LightEvent_Signal(&s_wake);
-        if (R_FAILED(threadJoin(s_worker, JOIN_TIMEOUT))) {
-            /* still inside curl: leave it and curl alone */
-            PK_WARN("cloud: the last upload did not finish");
-            return;
-        }
-        threadFree(s_worker);
+        SDL_UnlockMutex(s_lock);
+        SDL_SignalSemaphore(s_wake);
+        SDL_WaitThread(s_worker, NULL);
         s_worker = NULL;
     }
     if (s_cloud.curl_ready) {
         curl_global_cleanup();
     }
+    SDL_DestroySemaphore(s_wake);
+    SDL_DestroyMutex(s_lock);
+    s_wake = NULL;
+    s_lock = NULL;
     pk_cloud_archive_free(&s_pending);
     SDL_zero(s_cloud);
     s_quit = s_has_pending = false;
