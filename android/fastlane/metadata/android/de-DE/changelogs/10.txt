@@ -1,0 +1,2 @@
+- Die Spracheinstellung auf dem Rankh./Verzeichnis-Bildschirm wurde korrigiert.
+- Die Standard-Server-URL wurde auf die neue Adresse geändert.
