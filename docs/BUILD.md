@@ -83,8 +83,8 @@ but has not yet been verified on hardware or in an emulator.
 Copy the contents of your own game's `System/Apps/6RAH` directory to
 `ux0:/data/ngagesdk/PocketKingdom/6rah`. Configure and connect Wi-Fi in the
 Vita's system settings before playing online. The VitaSDK build uses its curl
-package for cloud-save HTTPS, a patched copy of the fetched SDL3_net 3.2.0,
-and native SceNet IPv4 TCP, UDP and DNS;
+package and SDK pthread library for cloud-save HTTPS, a patched copy of the
+fetched SDL3_net 3.2.0, and native SceNet IPv4 TCP, UDP and DNS;
 `PK_USE_SYSTEM_SDL` is not supported. IPv6, interface enumeration and broadcast are unavailable.
 Destroy network objects before the final `NET_Quit`, and coordinate SceNet's
 process-wide lifetime with any other network subsystem.
