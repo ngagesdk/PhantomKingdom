@@ -1,2 +1,2 @@
-- Use proper language setting on the RankUp/Dictionary screen
-- Update default server URL to the new one
+- Use proper language setting on the RankUp/Dictionary screen.
+- Update default server URL to the new one.
