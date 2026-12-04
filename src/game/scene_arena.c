@@ -629,10 +629,17 @@ void pk_mode_arena(pk_game *g)
     case 9:
         pk_drawq_text_utf8(&g->drawq, "No Arena account set.", 0x58, 0x98, 0xFFDC00u, PK_ALIGN_CENTER, 1,
                            PK_FONT_DENSE);
+#if defined(SDL_PLATFORM_PSP) || defined(SDL_PLATFORM_VITA)
+        pk_drawq_text_utf8(&g->drawq, "Set host, user and password", 0x58, 0xa7, 0xFFFFFFu, PK_ALIGN_CENTER, 1,
+                           PK_FONT_DENSE);
+        pk_drawq_text_utf8(&g->drawq, "in the save folder's arena.cfg", 0x58, 0xb6, 0xFFFFFFu, PK_ALIGN_CENTER, 1,
+                           PK_FONT_DENSE);
+#else
         pk_drawq_text_utf8(&g->drawq, "Start with --arena-host,", 0x58, 0xa7, 0xFFFFFFu, PK_ALIGN_CENTER, 1,
                            PK_FONT_DENSE);
         pk_drawq_text_utf8(&g->drawq, "--arena-user, --arena-pass", 0x58, 0xb6, 0xFFFFFFu, PK_ALIGN_CENTER, 1,
                            PK_FONT_DENSE);
+#endif
     wait_key:
         if (s_counter > 10 && (g->key_code == PK_SC_5 || g->key_code == PK_SC_BACK)) {
             s_state = 10;

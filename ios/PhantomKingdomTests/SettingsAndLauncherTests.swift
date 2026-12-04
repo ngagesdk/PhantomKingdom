@@ -68,12 +68,12 @@ final class SettingsAndLauncherTests: XCTestCase {
         XCTAssertEqual(s.effectiveHost, defaultServerHost)
         s.serverHost = " example.org "
         XCTAssertEqual(s.effectiveHost, "example.org")
-        XCTAssertEqual(formatAddress("ngage.mupf.dev", 80), "ngage.mupf.dev:80")
+        XCTAssertEqual(formatAddress("phantom-kingdom.de", 80), "phantom-kingdom.de:80")
         XCTAssertEqual(formatAddress("::1", 80), "[::1]:80")
     }
 
     func testHostValidation() {
-        for h in ["ngage.mupf.dev", "example.org", "my-server.local", "localhost", "::1", "fe80::1%en0"] {
+        for h in ["phantom-kingdom.de", "example.org", "my-server.local", "localhost", "::1", "fe80::1%en0"] {
             XCTAssertTrue(isValidHost(h), h)
         }
         for h in ["", "http://example.org", "exa mple.org", "-bad.org", "bad-.org", "a..b", "host/path",

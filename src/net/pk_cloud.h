@@ -23,7 +23,7 @@
 #include <stddef.h>
 
 #define PK_CLOUD_PATH           "/v1/phantom-kingdom/save"
-#define PK_CLOUD_DEFAULT_SERVER "https://ngage.mupf.dev"
+#define PK_CLOUD_DEFAULT_SERVER "https://phantom-kingdom.de"
 #define PK_CLOUD_LIMIT          (1024 * 1024)
 #define PK_CLOUD_SAVE_SIZE      0x2958 /* plain save.dat */
 #define PK_CLOUD_PHONE_SIZE     0x295c /* encrypted phone save + 4-byte salt */

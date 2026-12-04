@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
 /** The public PhantomLink server. */
-const val DEFAULT_SERVER_HOST = "ngage.mupf.dev"
+const val DEFAULT_SERVER_HOST = "phantom-kingdom.de"
 
 /** The Arena's Community service (SOAP over HTTP), see src/net/pk_online.c. */
 const val ARENA_PORT = 80

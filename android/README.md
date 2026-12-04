@@ -19,7 +19,7 @@ Tabs: **Game** (play, status, import), **Log**, **Settings**.
 
 | Setting            | Goes to the game as             | Default                                             |
 | ------------------ | ------------------------------- | --------------------------------------------------- |
-| Server address     | `--arena-host` (every start)    | `ngage.mupf.dev`, also used when the field is empty |
+| Server address     | `--arena-host` (every start)    | `phantom-kingdom.de`, also used when the field is empty |
 | Arena user name    | `--arena-user` (when set)       | empty: the game keeps what `arena.cfg` has          |
 | Arena password     | `--arena-pass` (when set)       | empty: as above                                     |
 | Imported game data | `--data <folder with 6rah.app>` | not passed for data copied over USB                 |

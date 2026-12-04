@@ -39,13 +39,20 @@ per IMEI). The port generates one IMEI per installation:
 - on 3DS, 12 digits derived from `CFGU_GenHashConsoleUnique` with a fixed
   application salt. The identifier is console-derived, is sent to the
   server, and is stable only while the underlying console configuration
-  remains unchanged. Mapping it to 12 digits permits collisions;
+  remains unchanged;
+- on PSP and Vita, 12 digits derived from the console's OpenPSID with a
+  platform- and application-specific, non-cryptographic hash. The OpenPSID
+  itself is not sent, but the resulting IMEI is a stable device identifier
+  sent to the server and is not guaranteed to conceal the original ID;
+  emulators may use the same OpenPSID for different installations;
+- all console-derived identifiers can collide when mapped to 12 digits;
 - stored in `identity.cfg` in the preference folder
   (`SDL_GetPrefPath("ngagesdk", "PocketKingdom")`). Existing files are
   preserved, including identities generated before the 3DS change.
 
-Back up `identity.cfg`, including on 3DS: a system operation may change the
-console hash. If the 3DS configuration service fails when creating a new
+Back up `identity.cfg`, including on consoles: a system operation, hardware
+change or emulator setting may change the console identifier. If the 3DS
+configuration service or the PSP/Vita OpenPSID call fails when creating a new
 identity, startup reports the error rather than generating a random one.
 Copying `identity.cfg` moves the account binding to another computer.
 `--imei <15 digits>` uses a given IMEI, for example the one of the N-Gage
@@ -59,7 +66,7 @@ The account is kept in `arena.cfg` next to the save, so later starts need
 no options. On first 3DS launch, `3ds/PocketKingdom/arena.cfg` is created
 with the default server and empty account fields; an existing file is never
 replaced. Enter the Android Arena credentials there to share an account.
-The default server is `ngage.mupf.dev`; a host in
+The default server is `phantom-kingdom.de`; a host in
 `arena.cfg` or `--arena-host` takes precedence. Without a user name and
 password in `arena.cfg`, the 3DS uses the console's Nintendo Network ID
 (ACT account ID) as the user name and a new random 16-character password,
@@ -72,6 +79,20 @@ that kingdom online. If a 3DS reports "cannot open the game connection",
 `network-error.txt` in `3ds/PocketKingdom/` records the socket setup error
 from the most recent such failure. It does not contain the account password;
 it is not cleared by a later successful connection.
+
+On PSP and Vita, create `arena.cfg` in the preference folder with these three
+lines (using your own account and server):
+
+```ini
+host=phantom-kingdom.de
+user=your-account
+password=your-password
+```
+
+On PSP the folder is `ngagesdk/PocketKingdom` inside the game's directory;
+on Vita it is `ux0:/data/ngagesdk/PocketKingdom`. The password is stored as
+plain text; keep the file private and back it up with `identity.cfg`. See
+[BUILD.md](BUILD.md) for the current console networking status.
 
 An area search also lists the other players' kingdoms in the
 area; they appear under Map > Attack and Map > Search > Scout. Their games
@@ -91,7 +112,7 @@ The 3DS syncs the same PhantomLink cloud save as the Android and iOS apps
 the 3DS:
 
 - The server is `server=` in `cloud.cfg` (written on first start with
-  `https://ngage.mupf.dev`); an empty value turns cloud save off. The
+  `https://phantom-kingdom.de`); an empty value turns cloud save off. The
   account is the one in `arena.cfg`. To share a kingdom, both devices
   need the same account: put the phone app's Arena user name and password
   into the 3DS's `arena.cfg` (or the 3DS's into the app).

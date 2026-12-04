@@ -34,13 +34,27 @@ static int g_fail, g_run;
 
 static void test_ranked_server(void)
 {
-    CHECK(pk_online_is_ranked_server(true, "ngage.mupf.dev", "Ranked"));
-    CHECK(pk_online_is_ranked_server(true, "ngage.mupf.dev", "ranked"));
-    CHECK(!pk_online_is_ranked_server(false, "ngage.mupf.dev", "Ranked"));
-    CHECK(!pk_online_is_ranked_server(true, "ngage.mupf.dev", "Scrimmage"));
+    CHECK(pk_online_is_ranked_server(true, "phantom-kingdom.de", "Ranked"));
+    CHECK(pk_online_is_ranked_server(true, "phantom-kingdom.de", "ranked"));
+    CHECK(!pk_online_is_ranked_server(false, "phantom-kingdom.de", "Ranked"));
+    CHECK(!pk_online_is_ranked_server(true, "phantom-kingdom.de", "Scrimmage"));
     CHECK(!pk_online_is_ranked_server(true, "localhost", "Ranked"));
     CHECK(!pk_online_is_ranked_server(true, NULL, "Ranked"));
-    CHECK(!pk_online_is_ranked_server(true, "ngage.mupf.dev", NULL));
+    CHECK(!pk_online_is_ranked_server(true, "phantom-kingdom.de", NULL));
+}
+
+static void test_network_unavailable(void)
+{
+    pk_online_set_network_available(false);
+    CHECK(!pk_online_start("example.test", "user", "password", "000000000000000"));
+    CHECK(pk_online_get_state() == PK_ONLINE_FAILED);
+    CHECK(!SDL_strcmp(pk_online_status(), "network unavailable"));
+    pk_online_set_network_available(true);
+    CHECK(!pk_online_start(NULL, "user", "password", "000000000000000"));
+    CHECK(pk_online_get_state() == PK_ONLINE_FAILED);
+    CHECK(!SDL_strcmp(pk_online_status(), "missing login details"));
+    pk_online_stop();
+    pk_online_set_network_available(false);
 }
 
 static void test_luhn(void)
@@ -853,6 +867,7 @@ int main(int argc, char **argv)
     (void)argv;
     test_gamepad_buttons();
     test_ranked_server();
+    test_network_unavailable();
     test_luhn();
     test_mbm();
     test_text();

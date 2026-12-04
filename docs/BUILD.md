@@ -60,6 +60,36 @@ This is IPv4-only. SDL3_net's upstream fallback does not enumerate local
 interfaces or detect interface changes on this platform, so APIs depending
 on interface enumeration, including broadcast discovery, are unavailable.
 
+### Sony PSP
+
+The PSP build uses PSPDEV and a patched copy of the fetched SDL3_net 3.2.0;
+`PK_USE_SYSTEM_SDL` is not supported. The adapter uses the PSP network and
+resolver services for IPv4 TCP and UDP. It does not enumerate interfaces or
+support IPv6 and interface-based broadcast discovery. It owns these services
+from the first successful `NET_Init` until the final `NET_Quit`; destroy
+network objects before the final shutdown.
+
+Copy the contents of your own game's `System/Apps/6RAH` directory to
+`ngagesdk/PocketKingdom/6rah` inside the game's PSP folder. Configure Wi-Fi
+connection 1 in the PSP's Network Settings before starting the game.
+Association starts asynchronously, so wait for the connection before
+attempting online play. Initialization and access-point failures are logged;
+the game can still be played offline. PSP networking has been cross-compiled
+but has not yet been verified on hardware or in an emulator.
+
+### PlayStation Vita
+
+Copy the contents of your own game's `System/Apps/6RAH` directory to
+`ux0:/data/ngagesdk/PocketKingdom/6rah`. Configure and connect Wi-Fi in the
+Vita's system settings before playing online. The VitaSDK build uses a patched
+copy of the fetched SDL3_net 3.2.0 and native SceNet IPv4 TCP, UDP and DNS;
+`PK_USE_SYSTEM_SDL` is not supported. IPv6, interface enumeration and broadcast
+are unavailable. Destroy network objects before the final `NET_Quit`, and
+coordinate SceNet's process-wide lifetime with any other network subsystem.
+The SDK's default DNS timeout and shutdown behavior have not been verified on
+hardware. Neither console's networking has been tested on hardware or in an
+emulator.
+
 ## Options
 
 - `-DPK_USE_SYSTEM_SDL=ON` uses installed SDL3/SDL3_net packages instead.
@@ -75,10 +105,10 @@ the executable, `assets/` and the license files into one folder.
 ## Continuous integration
 
 `.github/workflows/continuous-integration.yml` builds and tests Linux and
-Windows, builds the Android APKs, and builds and tests the iOS app in the
-simulator; the packages and APKs are attached to each run as artifacts.
-The Linux job also runs `tools/check_reset.py`, which checks that
-`pk_reset_all()` (`src/core/pk_reset.h`) resets every static and global
+Windows, builds Android APKs and Nintendo 3DS, PSP and Vita homebrew, and
+tests the iOS app in the simulator. The console builds are experimental;
+packages contain no game data. The Linux job also runs `tools/check_reset.py`
+to check that `pk_reset_all()` (`src/core/pk_reset.h`) resets every static and global
 variable of the engine, so the iOS app can start the game more than once
 in one process.
 

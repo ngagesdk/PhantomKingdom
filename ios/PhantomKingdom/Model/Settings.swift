@@ -23,7 +23,7 @@ enum ThemeMode: String, CaseIterable {
 }
 
 /** The public PhantomLink server. */
-let defaultServerHost = "ngage.mupf.dev"
+let defaultServerHost = "phantom-kingdom.de"
 
 /** The Arena's Community service (SOAP over HTTP), see src/net/pk_online.c. */
 let arenaPort: UInt16 = 80

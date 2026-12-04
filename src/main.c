@@ -301,6 +301,14 @@ static void arena_test(const options *o)
     pk_online_stop();
 }
 
+static void shutdown_net(bool initialized)
+{
+    pk_online_set_network_available(false);
+    if (initialized) {
+        NET_Quit();
+    }
+}
+
 #ifdef PK_EMBEDDED_MAIN
 int pk_embedded_main(int argc, char **argv)
 #else
@@ -313,7 +321,7 @@ int main(int argc, char **argv)
     static pk_game game;
     pk_platform_config pc;
     char missing[1024];
-    bool headless, data_ready, smooth_ready = false;
+    bool headless, data_ready, smooth_ready = false, net_initialized;
     Uint64 last, acc = 0, next_present = 0;
     static Uint32 smooth_frame[PK_SCREEN_W * PK_SCREEN_H];
     int ticks = 0;
@@ -343,7 +351,9 @@ int main(int argc, char **argv)
         SDL_Log("SDL_Init: %s", SDL_GetError());
         return 1;
     }
-    if (!NET_Init()) {
+    net_initialized = NET_Init();
+    pk_online_set_network_available(net_initialized);
+    if (!net_initialized) {
         PK_WARN("SDL_net: %s (online features disabled)", SDL_GetError());
     }
 
@@ -387,6 +397,22 @@ int main(int argc, char **argv)
                      "\\System\\Apps\\6RAH\\ folder from your own copy of the game to this "
                      "folder on the SD card:\n\n%s\n\nThen start the app again.",
                      target);
+#elif defined(SDL_PLATFORM_PSP) || defined(SDL_PLATFORM_VITA)
+        {
+            const char *pref = pk_fs_pref_dir();
+            char target[PK_PATH_MAX];
+            size_t len = SDL_strlen(pref);
+            (void)dir;
+            SDL_snprintf(target, sizeof(target), "%s%s6rah", pref, len && pref[len - 1] != '/' ? "/" : "");
+            if (*pref && !SDL_CreateDirectory(target)) {
+                PK_WARN("data: could not create '%s': %s", target, SDL_GetError());
+            }
+            SDL_snprintf(missing, sizeof(missing),
+                         "No Pocket Kingdom game data found. Copy the contents of "
+                         "\\System\\Apps\\6RAH\\ from your own game to:\n\n%s\n\n"
+                         "Then start the app again.",
+                         *pref ? target : "the app's preference folder/6rah");
+        }
 #else
         SDL_snprintf(missing, sizeof(missing),
                      "No Pocket Kingdom game data found in %s.\n\n"
@@ -404,6 +430,7 @@ int main(int argc, char **argv)
             }
         }
         pk_platform_error("Pocket Kingdom", missing);
+        shutdown_net(net_initialized);
         SDL_Quit();
         return 2;
     }
@@ -411,23 +438,27 @@ int main(int argc, char **argv)
     if (!pk_app_load()) {
         SDL_snprintf(missing, sizeof(missing), "Game executable error: %s", SDL_GetError());
         pk_platform_error("Pocket Kingdom", missing);
+        shutdown_net(net_initialized);
         SDL_Quit();
         return 3;
     }
     if (!pk_gfx_init()) {
         pk_platform_error("Pocket Kingdom", "Could not load the game graphics. Check that pokekin.mbm and "
                                             "pokeport.mbm are readable, valid files copied from your game.");
+        shutdown_net(net_initialized);
         SDL_Quit();
         return 3;
     }
     if (!pk_font_init()) {
         pk_platform_error("Pocket Kingdom", "Could not load the fonts. Check that the application's "
                                             "assets/fonts folder is available, or place a valid ceurope.gdr in the game data folder.");
+        shutdown_net(net_initialized);
         SDL_Quit();
         return 3;
     }
     pk_data_load();
     if (!pk_identity_init(opt.imei)) {
+        shutdown_net(net_initialized);
         SDL_Quit();
         return 4;
     }
@@ -437,6 +468,8 @@ int main(int argc, char **argv)
     /* 3DS: the PhantomLink cloud save before the save is read; it may
      * bring the N-Gage ID of another device with it */
     if (!opt.imei && pk_cloud_startup() && !pk_identity_init(NULL)) {
+        pk_cloud_shutdown();
+        shutdown_net(net_initialized);
         SDL_Quit();
         return 4;
     }
@@ -450,6 +483,8 @@ int main(int argc, char **argv)
     pc.fullscreen = opt.fullscreen;
     pc.vsync = false;
     if (!headless && !pk_platform_init(&pc)) {
+        pk_cloud_shutdown();
+        shutdown_net(net_initialized);
         SDL_Quit();
         return 5;
     }
@@ -570,7 +605,7 @@ int main(int argc, char **argv)
     pk_gfx_quit();
     pk_app_unload();
     pk_fs_quit();
-    NET_Quit();
+    shutdown_net(net_initialized);
     SDL_Quit();
     return 0;
 }

@@ -207,6 +207,11 @@ bool pk_fs_init(const char *explicit_dir)
     if (pref) {
         SDL_strlcpy(g_pref_dir, pref, sizeof(g_pref_dir));
         SDL_free(pref);
+#ifdef SDL_PLATFORM_PSP
+        if (!SDL_CreateDirectory(g_pref_dir)) {
+            PK_WARN("data: could not create preference directory '%s': %s", g_pref_dir, SDL_GetError());
+        }
+#endif
     }
 
     if (explicit_dir) {

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(PhantomKingdom
-    VERSION 1.8.0
+    VERSION 1.9.0
     DESCRIPTION "Clean-room style C99 reimplementation of the Pocket Kingdom engine (bring your own game data)"
     LANGUAGES C)
 
@@ -28,9 +28,9 @@ include(FetchContent)
 if(NINTENDO_3DS)
     # devkitPro's toolchain and SDL use different names for this platform.
     set(N3DS TRUE)
-    if(PK_USE_SYSTEM_SDL)
-        message(FATAL_ERROR "The 3DS SDL3_net compatibility layer requires the fetched SDL3_net source")
-    endif()
+endif()
+if((NINTENDO_3DS OR PSP OR VITA) AND PK_USE_SYSTEM_SDL)
+    message(FATAL_ERROR "This platform's SDL3_net compatibility layer requires the fetched SDL3_net source")
 endif()
 
 if(PK_USE_SYSTEM_SDL)
@@ -68,8 +68,8 @@ else()
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
     set(SDLNET_INSTALL OFF CACHE BOOL "" FORCE)
     set(SDLNET_SAMPLES OFF CACHE BOOL "" FORCE)
-    if(NINTENDO_3DS)
-        # libctru does not provide getifaddrs or EAI_SYSTEM.
+    if(NINTENDO_3DS OR PSP OR VITA)
+        # These SDKs do not provide the POSIX interface enumeration APIs.
         set(HAVE_GETIFADDRS FALSE)
     endif()
     FetchContent_Declare(SDL3_net
@@ -80,6 +80,10 @@ else()
     FetchContent_MakeAvailable(SDL3_net)
     if(NINTENDO_3DS)
         include(src/platform/3ds/sdl_net_3ds.cmake)
+    elseif(PSP)
+        include(src/platform/psp/sdl_net_psp.cmake)
+    elseif(VITA)
+        include(src/platform/vita/sdl_net_vita.cmake)
     endif()
 endif()
 
@@ -166,6 +170,11 @@ endif()
 if(WIN32)
     target_link_libraries(pkcore PUBLIC bcrypt)
 endif()
+if(PSP)
+    target_link_libraries(pkcore PUBLIC pspopenpsid)
+elseif(VITA)
+    target_link_libraries(pkcore PUBLIC SceLibKernel_stub)
+endif()
 
 if(NINTENDO_3DS)
     # PhantomLink cloud save (net/pk_cloud.h): HTTPS with devkitPro's
@@ -233,6 +242,20 @@ if(PK_BUILD_TESTS)
         target_include_directories(pk_net_3ds_tests PRIVATE tests/3ds_stub)
         set_target_properties(pk_net_3ds_tests PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
         add_test(NAME pk_net_3ds_tests COMMAND pk_net_3ds_tests)
+        add_executable(pk_net_psp_tests tests/test_net_psp.c)
+        target_include_directories(pk_net_psp_tests PRIVATE tests/psp_stub tests/3ds_stub)
+        set_target_properties(pk_net_psp_tests PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+        add_test(NAME pk_net_psp_tests COMMAND pk_net_psp_tests)
+        add_executable(pk_net_vita_tests
+            src/platform/vita/tests/test_sdl_net_vita.c
+            src/platform/vita/tests/vita_native_mock.c
+            src/platform/vita/sdl_net_vita_native.c)
+        target_include_directories(pk_net_vita_tests PRIVATE src/platform/vita/tests/stubs
+            "$<TARGET_PROPERTY:SDL3::SDL3,INTERFACE_INCLUDE_DIRECTORIES>"
+            "$<TARGET_PROPERTY:SDL3_net::SDL3_net,INTERFACE_INCLUDE_DIRECTORIES>")
+        target_compile_definitions(pk_net_vita_tests PRIVATE _DEFAULT_SOURCE)
+        set_target_properties(pk_net_vita_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+        add_test(NAME pk_net_vita_tests COMMAND pk_net_vita_tests)
         add_executable(pk_arena_config_3ds_tests tests/test_arena_config_3ds.c src/platform/3ds/pk_arena_config.c)
         target_include_directories(pk_arena_config_3ds_tests PRIVATE src)
         target_link_libraries(pk_arena_config_3ds_tests PRIVATE SDL3::SDL3)
@@ -243,6 +266,14 @@ if(PK_BUILD_TESTS)
         target_compile_definitions(pk_identity_3ds_tests PRIVATE SDL_PLATFORM_3DS=1)
         pk_set_c99(pk_identity_3ds_tests)
         add_test(NAME pk_identity_3ds_tests COMMAND pk_identity_3ds_tests)
+        foreach(_sony_platform PSP VITA)
+            string(TOLOWER "${_sony_platform}" _sony_name)
+            add_executable(pk_identity_${_sony_name}_tests tests/test_identity_sony.c src/net/pk_identity.c)
+            target_include_directories(pk_identity_${_sony_name}_tests PRIVATE tests/sony_stub tests/3ds_stub src)
+            target_compile_definitions(pk_identity_${_sony_name}_tests PRIVATE SDL_PLATFORM_${_sony_platform}=1)
+            pk_set_c99(pk_identity_${_sony_name}_tests)
+            add_test(NAME pk_identity_${_sony_name}_tests COMMAND pk_identity_${_sony_name}_tests)
+        endforeach()
         # the platform-independent part of the 3DS cloud save
         find_package(ZLIB)
         if(ZLIB_FOUND)

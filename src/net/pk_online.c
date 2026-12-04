@@ -54,17 +54,20 @@ static void push(const Uint8 *m, int len)
 }
 
 static char s_room[17] = "Scrimmage";
+static bool s_network_available;
 
 void pk_online_set_room(const char *name)
 {
     SDL_strlcpy(s_room, name && *name ? name : "Scrimmage", sizeof(s_room));
 }
 
+void pk_online_set_network_available(bool available) { s_network_available = available; }
+
 const char *pk_online_room(void) { return s_room; }
 
 bool pk_online_is_ranked_server(bool online, const char *host, const char *room)
 {
-    return online && host && room && !SDL_strcmp(host, "ngage.mupf.dev") && !SDL_strcasecmp(room, "Ranked");
+    return online && host && room && !SDL_strcmp(host, "phantom-kingdom.de") && !SDL_strcasecmp(room, "Ranked");
 }
 
 static void on_snap(void *ud, const pk_snap_msg *m)
@@ -136,7 +139,12 @@ bool pk_online_start(const char *host, const char *user, const char *password, c
 {
     pk_online_stop();
     SDL_zero(O);
+    if (!s_network_available) {
+        fail("network unavailable");
+        return false;
+    }
     if (!host || !user || !password || !imei) {
+        fail("missing login details");
         return false;
     }
     SDL_strlcpy(O.host, host, sizeof(O.host));
@@ -256,4 +264,5 @@ void pk_reset_online(void)
     SDL_zero(O);
     SDL_zeroa(s_room);
     SDL_strlcpy(s_room, "Scrimmage", sizeof(s_room));
+    s_network_available = false;
 }

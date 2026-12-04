@@ -189,14 +189,14 @@ static void test_etag_endpoint(void)
     assert(!pk_cloud_etag_valid("\"\""));
     assert(!pk_cloud_etag_valid(NULL));
 
-    assert(pk_cloud_endpoint("https://ngage.mupf.dev", url, sizeof(url)));
-    assert(!strcmp(url, "https://ngage.mupf.dev/v1/phantom-kingdom/save"));
-    assert(pk_cloud_endpoint("https://ngage.mupf.dev:8443/", url, sizeof(url)));
-    assert(!strcmp(url, "https://ngage.mupf.dev:8443/v1/phantom-kingdom/save"));
-    assert(!pk_cloud_endpoint("http://ngage.mupf.dev", url, sizeof(url)));
-    assert(!pk_cloud_endpoint("https://ngage.mupf.dev/x", url, sizeof(url)));
-    assert(!pk_cloud_endpoint("https://u@ngage.mupf.dev", url, sizeof(url)));
-    assert(!pk_cloud_endpoint("https://ngage.mupf.dev?x", url, sizeof(url)));
+    assert(pk_cloud_endpoint("https://phantom-kingdom.de", url, sizeof(url)));
+    assert(!strcmp(url, "https://phantom-kingdom.de/v1/phantom-kingdom/save"));
+    assert(pk_cloud_endpoint("https://phantom-kingdom.de:8443/", url, sizeof(url)));
+    assert(!strcmp(url, "https://phantom-kingdom.de:8443/v1/phantom-kingdom/save"));
+    assert(!pk_cloud_endpoint("http://phantom-kingdom.de", url, sizeof(url)));
+    assert(!pk_cloud_endpoint("https://phantom-kingdom.de/x", url, sizeof(url)));
+    assert(!pk_cloud_endpoint("https://u@phantom-kingdom.de", url, sizeof(url)));
+    assert(!pk_cloud_endpoint("https://phantom-kingdom.de?x", url, sizeof(url)));
     assert(!pk_cloud_endpoint("https://", url, sizeof(url)));
     assert(!pk_cloud_endpoint("https://host:", url, sizeof(url)));
 }

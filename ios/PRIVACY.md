@@ -11,7 +11,7 @@ server. This policy explains what data the app handles on iPhone and iPad.
 
 - The app has no advertising, no tracking and no analytics.
 - Online play talks to the PhantomLink server set in the app
-  (ngage.mupf.dev by default, or an address you enter).
+  (phantom-kingdom.de by default, or an address you enter).
 - The current version does not use Game Center. When a later version
   adds it, Apple handles your Game Center profile, achievements and
   leaderboard scores; see "Game Center" below.

@@ -34,7 +34,7 @@ int main(void)
     n = fread(data, 1, sizeof(data) - 1, f);
     data[n] = '\0';
     assert(fclose(f) == 0);
-    assert(strstr(data, "host=ngage.mupf.dev\n"));
+    assert(strstr(data, "host=phantom-kingdom.de\n"));
     assert(strstr(data, "user=\n"));
     assert(strstr(data, "password=\n"));
 

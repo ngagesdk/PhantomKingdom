@@ -16,10 +16,11 @@
  *     IMEIs): it can never equal the IMEI of a real N-Gage, which matters
  *     because real phones and the port share PhantomLink's account store.
  *   - The other 12 digits come from OS randomness on most platforms; on
- *     3DS they derive from a salted console-specific configuration hash.
+ *     3DS they derive from a salted console-specific configuration hash, and
+ *     on PSP/Vita from an application-specific hash of the OpenPSID.
  *     Collisions are possible in the 10^12-value space.
  *   - It is stored in the per-user preference folder (identity.cfg).
- *     Existing identities are retained; the 3DS hash can change after
+ *     Existing identities are retained; console IDs can change after
  *     system operations, so the file should still be backed up.
  * Moving identity.cfg to another computer moves the account binding with
  * it, just like moving the SIM/phone did. --imei <15 digits> overrides it,

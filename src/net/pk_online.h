@@ -27,6 +27,8 @@ typedef enum pk_online_state
 /* Play Now mode: the lobby and room "Scrimmage" (default) or "Ranked". */
 void pk_online_set_room(const char *name);
 const char *pk_online_room(void);
+/* Set true only between successful NET_Init and final NET_Quit. */
+void pk_online_set_network_available(bool available);
 bool pk_online_is_ranked_server(bool online, const char *host, const char *room);
 bool pk_online_start(const char *host, const char *user, const char *password, const char *imei);
 void pk_online_update(void);

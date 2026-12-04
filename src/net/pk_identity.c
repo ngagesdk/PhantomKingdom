@@ -9,6 +9,10 @@
 
 #ifdef SDL_PLATFORM_3DS
 #include <3ds.h>
+#elif defined(SDL_PLATFORM_PSP)
+#include <pspopenpsid.h>
+#elif defined(SDL_PLATFORM_VITA)
+#include <psp2/kernel/openpsid.h>
 #endif
 
 #define IDENTITY_FILE "identity.cfg"
@@ -66,6 +70,44 @@ static bool generate(char *out)
         PK_ERROR("identity: CFGU_GenHashConsoleUnique failed: 0x%08lx", (unsigned long)(u32)rc);
         return false;
     }
+    SDL_memcpy(out, TEST_PREFIX, 2);
+    hash %= 1000000000000ULL;
+    for (i = 13; i >= 2; --i) {
+        out[i] = (char)('0' + hash % 10);
+        hash /= 10;
+    }
+#elif defined(SDL_PLATFORM_PSP) || defined(SDL_PLATFORM_VITA)
+    /* The domain and hash must remain fixed to preserve account bindings. */
+    Uint64 hash = 14695981039346656037ULL;
+    const char *domain;
+    const Uint8 *bytes;
+    int i, rc;
+#ifdef SDL_PLATFORM_PSP
+    PspOpenPSID id;
+    domain = "PhantomKingdom/PSP/IMEI/v1";
+    rc = sceOpenPSIDGetOpenPSID(&id);
+    bytes = id.data;
+#else
+    SceKernelOpenPsId id;
+    domain = "PhantomKingdom/Vita/IMEI/v1";
+    rc = sceKernelGetOpenPsId(&id);
+    bytes = (const Uint8 *)id.id;
+#endif
+    if (rc < 0) {
+        PK_ERROR("identity: OpenPSID unavailable: 0x%08x", (unsigned int)rc);
+        return false;
+    }
+    while (*domain) {
+        hash = (hash ^ (Uint8)*domain++) * 1099511628211ULL;
+    }
+    for (i = 0; i < 16; ++i) {
+        hash = (hash ^ bytes[i]) * 1099511628211ULL;
+    }
+    hash ^= hash >> 33;
+    hash *= 0xff51afd7ed558ccdULL;
+    hash ^= hash >> 33;
+    hash *= 0xc4ceb9fe1a85ec53ULL;
+    hash ^= hash >> 33;
     SDL_memcpy(out, TEST_PREFIX, 2);
     hash %= 1000000000000ULL;
     for (i = 13; i >= 2; --i) {

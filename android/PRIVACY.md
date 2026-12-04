@@ -11,7 +11,7 @@ server. This policy explains what data the app handles.
 
 - The app has no advertising.
 - Online play talks to the PhantomLink server set in the app
-  (ngage.mupf.dev by default, or an address you enter).
+  (phantom-kingdom.de by default, or an address you enter).
 - Optional PhantomLink save sync sends your save, N-Gage ID and Arena account
   credentials to the HTTPS sync server you configure.
 - A Play Games-enabled Google Play build also communicates with Google for

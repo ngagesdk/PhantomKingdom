@@ -147,6 +147,7 @@ void pk_arena_update(pk_arena *a)
         if (!a->sock) {
             NET_Status st = NET_GetAddressStatus(a->addr);
             if (st == NET_FAILURE) {
+                PK_WARN("arena: host lookup failed: %s", SDL_GetError());
                 a->state = PK_ARENA_ERROR;
                 return;
             }
@@ -155,6 +156,7 @@ void pk_arena_update(pk_arena *a)
             }
             a->sock = NET_CreateClient(a->addr, a->port, 0);
             if (!a->sock) {
+                PK_WARN("arena: could not create connection: %s", SDL_GetError());
                 a->state = PK_ARENA_ERROR;
                 return;
             }
@@ -162,12 +164,14 @@ void pk_arena_update(pk_arena *a)
         switch (NET_GetConnectionStatus(a->sock)) {
         case NET_SUCCESS:
             if (!NET_WriteToStreamSocket(a->sock, a->req, a->req_len)) {
+                PK_WARN("arena: could not send login request: %s", SDL_GetError());
                 a->state = PK_ARENA_ERROR;
                 return;
             }
             a->state = PK_ARENA_WAITING;
             break;
         case NET_FAILURE:
+            PK_WARN("arena: connection failed: %s", SDL_GetError());
             a->state = PK_ARENA_ERROR;
             return;
         default:
