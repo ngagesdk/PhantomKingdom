@@ -491,7 +491,9 @@ static void test_floor_continuation(void)
         pk_fs_log_dir_status(dir);
         SDL_SetLogOutputFunction(previous, previous_userdata);
         CHECK(SDL_strstr(log, ": directory\n") != NULL);
+        CHECK(SDL_strstr(log, "visible entry: '6rah.app'") != NULL);
         CHECK(SDL_strstr(log, "enumeration returned 13 entries") != NULL);
+        CHECK(SDL_strstr(log, "cannot stat exact path") == NULL);
         SDL_snprintf(path, sizeof(path), "%s/not-present", dir);
         log[0] = '\0';
         SDL_SetLogOutputFunction(capture_log, log);
@@ -499,6 +501,7 @@ static void test_floor_continuation(void)
         SDL_SetLogOutputFunction(previous, previous_userdata);
         CHECK(SDL_strstr(log, "cannot stat directory") != NULL);
         CHECK(SDL_strstr(log, "cannot enumerate directory") != NULL);
+        CHECK(SDL_strstr(log, "cannot stat exact path") != NULL);
         SDL_snprintf(path, sizeof(path), "%s/english/mestext.dat", dir);
         ok = SDL_RemovePath(path);
         CHECK(ok);

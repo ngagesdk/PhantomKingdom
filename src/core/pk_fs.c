@@ -4,6 +4,11 @@
 #include "core/pk_reset.h"
 
 #include <SDL3/SDL.h>
+#ifdef SDL_PLATFORM_VITA
+#include <dirent.h>
+#include <errno.h>
+#include <string.h>
+#endif
 
 static char g_data_dir[PK_PATH_MAX];
 static char g_pref_dir[PK_PATH_MAX];
@@ -168,7 +173,9 @@ static SDL_EnumerationResult SDLCALL count_entry(void *userdata, const char *dir
 {
     int *count = (int *)userdata;
     (void)dirname;
-    (void)fname;
+    if (*count < 20) {
+        PK_WARN("data: visible entry: '%s'", fname);
+    }
     (*count)++;
     return SDL_ENUM_CONTINUE;
 }
@@ -176,6 +183,7 @@ static SDL_EnumerationResult SDLCALL count_entry(void *userdata, const char *dir
 void pk_fs_log_dir_status(const char *dir)
 {
     SDL_PathInfo info;
+    char path[PK_PATH_MAX];
     int count = 0;
 
     if (SDL_GetPathInfo(dir, &info)) {
@@ -186,10 +194,44 @@ void pk_fs_log_dir_status(const char *dir)
         PK_WARN("data: cannot stat directory '%s': %s", dir, SDL_GetError());
     }
     if (SDL_EnumerateDirectory(dir, count_entry, &count)) {
-        PK_WARN("data: directory '%s' enumeration returned %d entries", dir, count);
+        PK_WARN("data: directory '%s' enumeration returned %d entries%s", dir, count,
+                count > 20 ? " (first 20 shown)" : "");
     } else {
         PK_WARN("data: cannot enumerate directory '%s': %s", dir, SDL_GetError());
     }
+    join(path, sizeof(path), dir, "6rah.app");
+    if (!SDL_GetPathInfo(path, &info)) {
+        PK_WARN("data: cannot stat exact path '%s': %s", path, SDL_GetError());
+    }
+#ifdef SDL_PLATFORM_VITA
+    {
+        DIR *d = opendir(dir);
+        if (!d) {
+            PK_WARN("data: native opendir '%s' failed: %s", dir, strerror(errno));
+        } else {
+            struct dirent *entry;
+            int error;
+            count = 0;
+            do {
+                errno = 0;
+                entry = readdir(d);
+                error = errno;
+                if (entry && SDL_strcmp(entry->d_name, ".") && SDL_strcmp(entry->d_name, "..")) {
+                    count++;
+                }
+            } while (entry);
+            if (error) {
+                PK_WARN("data: native readdir '%s' failed after %d entries: %s (%d)",
+                        dir, count, strerror(error), error);
+            } else {
+                PK_WARN("data: native readdir '%s' reached end after %d entries", dir, count);
+            }
+            if (closedir(d) != 0) {
+                PK_WARN("data: native closedir '%s' failed: %s", dir, strerror(errno));
+            }
+        }
+    }
+#endif
 }
 
 static bool try_dir(const char *dir)
