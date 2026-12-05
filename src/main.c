@@ -414,6 +414,14 @@ int main(int argc, char **argv)
                          "\\System\\Apps\\6RAH\\ from your own game to:\n\n%s\n\n"
                          "Then start the app again.",
                          *pref ? target : "the app's preference folder/6rah");
+            if (*pref && !opt.data) {
+                char list[512];
+                if (pk_fs_check_dir(target, list, sizeof(list)) > 0) {
+                    PK_WARN("data: files not found or inaccessible in '%s':\n%s", target, list);
+                    SDL_strlcat(missing, "\n\nFiles not found or inaccessible:\n", sizeof(missing));
+                    SDL_strlcat(missing, list, sizeof(missing));
+                }
+            }
         }
 #else
         SDL_snprintf(missing, sizeof(missing),

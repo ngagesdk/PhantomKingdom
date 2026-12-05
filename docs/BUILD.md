@@ -81,8 +81,12 @@ but has not yet been verified on hardware or in an emulator.
 ### PlayStation Vita
 
 Copy the contents of your own game's `System/Apps/6RAH` directory to
-`ux0:/data/ngagesdk/PocketKingdom/6rah`. Configure and connect Wi-Fi in the
-Vita's system settings before playing online. The VitaSDK build uses its curl
+`ux0:/data/ngagesdk/PocketKingdom/6rah`. Files such as `6rah.app` must be
+inside that folder, and `english/mestext.dat` must be in its `english`
+subfolder. If startup cannot find a complete data set, the error and SDL log
+list the required files that could not be found or accessed in that location.
+Configure and connect Wi-Fi in the Vita's system settings before playing online.
+The VitaSDK build uses its curl
 package and SDK pthread library for cloud-save HTTPS, a patched copy of the
 fetched SDL3_net 3.2.0, and native SceNet IPv4 TCP, UDP and DNS;
 `PK_USE_SYSTEM_SDL` is not supported. IPv6, interface enumeration and broadcast are unavailable.

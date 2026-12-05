@@ -472,6 +472,16 @@ static void test_floor_continuation(void)
         SDL_snprintf(path, sizeof(path), "%s/%s", dir, files[i]);
         ok = SDL_SaveFile(path, &dummy, 1) && ok;
     }
+    if (ok) {
+        char list[512];
+        CHECK(pk_fs_check_dir(dir, list, sizeof(list)) == 0 && list[0] == '\0');
+        SDL_snprintf(path, sizeof(path), "%s/english/mestext.dat", dir);
+        ok = SDL_RemovePath(path);
+        CHECK(ok);
+        CHECK(pk_fs_check_dir(dir, list, sizeof(list)) == 1);
+        CHECK(SDL_strcmp(list, "  english/mestext.dat\n") == 0);
+        ok = SDL_SaveFile(path, &dummy, 1) && ok;
+    }
     pk_fs_set_pref_dir(dir);
     ok = pk_fs_init(dir) && ok;
     if (ok) {
