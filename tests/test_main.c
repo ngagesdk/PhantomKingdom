@@ -32,6 +32,15 @@ static int g_fail, g_run;
         }                                                      \
     } while (0)
 
+static void SDLCALL capture_log(void *userdata, int category, SDL_LogPriority priority, const char *message)
+{
+    char *log = (char *)userdata;
+    (void)category;
+    (void)priority;
+    SDL_strlcat(log, message, 2048);
+    SDL_strlcat(log, "\n", 2048);
+}
+
 static void test_ranked_server(void)
 {
     CHECK(pk_online_is_ranked_server(true, "phantom-kingdom.de", "Ranked"));
@@ -473,8 +482,23 @@ static void test_floor_continuation(void)
         ok = SDL_SaveFile(path, &dummy, 1) && ok;
     }
     if (ok) {
-        char list[512];
+        char list[512], log[2048] = "";
+        SDL_LogOutputFunction previous;
+        void *previous_userdata;
         CHECK(pk_fs_check_dir(dir, list, sizeof(list)) == 0 && list[0] == '\0');
+        SDL_GetLogOutputFunction(&previous, &previous_userdata);
+        SDL_SetLogOutputFunction(capture_log, log);
+        pk_fs_log_dir_status(dir);
+        SDL_SetLogOutputFunction(previous, previous_userdata);
+        CHECK(SDL_strstr(log, ": directory\n") != NULL);
+        CHECK(SDL_strstr(log, "enumeration returned 13 entries") != NULL);
+        SDL_snprintf(path, sizeof(path), "%s/not-present", dir);
+        log[0] = '\0';
+        SDL_SetLogOutputFunction(capture_log, log);
+        pk_fs_log_dir_status(path);
+        SDL_SetLogOutputFunction(previous, previous_userdata);
+        CHECK(SDL_strstr(log, "cannot stat directory") != NULL);
+        CHECK(SDL_strstr(log, "cannot enumerate directory") != NULL);
         SDL_snprintf(path, sizeof(path), "%s/english/mestext.dat", dir);
         ok = SDL_RemovePath(path);
         CHECK(ok);

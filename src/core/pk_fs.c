@@ -164,6 +164,34 @@ int pk_fs_check_dir(const char *dir, char *out, size_t cap)
     return missing;
 }
 
+static SDL_EnumerationResult SDLCALL count_entry(void *userdata, const char *dirname, const char *fname)
+{
+    int *count = (int *)userdata;
+    (void)dirname;
+    (void)fname;
+    (*count)++;
+    return SDL_ENUM_CONTINUE;
+}
+
+void pk_fs_log_dir_status(const char *dir)
+{
+    SDL_PathInfo info;
+    int count = 0;
+
+    if (SDL_GetPathInfo(dir, &info)) {
+        PK_WARN("data: directory status for '%s': %s", dir,
+                info.type == SDL_PATHTYPE_DIRECTORY ? "directory" :
+                info.type == SDL_PATHTYPE_FILE ? "file" : "other");
+    } else {
+        PK_WARN("data: cannot stat directory '%s': %s", dir, SDL_GetError());
+    }
+    if (SDL_EnumerateDirectory(dir, count_entry, &count)) {
+        PK_WARN("data: directory '%s' enumeration returned %d entries", dir, count);
+    } else {
+        PK_WARN("data: cannot enumerate directory '%s': %s", dir, SDL_GetError());
+    }
+}
+
 static bool try_dir(const char *dir)
 {
     char missing[512];

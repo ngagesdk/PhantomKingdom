@@ -418,6 +418,7 @@ int main(int argc, char **argv)
                 char list[512];
                 if (pk_fs_check_dir(target, list, sizeof(list)) > 0) {
                     PK_WARN("data: files not found or inaccessible in '%s':\n%s", target, list);
+                    pk_fs_log_dir_status(target);
                     SDL_strlcat(missing, "\n\nFiles not found or inaccessible:\n", sizeof(missing));
                     SDL_strlcat(missing, list, sizeof(missing));
                 }

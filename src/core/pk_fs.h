@@ -39,6 +39,9 @@ const char *pk_fs_pref_dir(void);
  * Writes a human-readable list into out. Returns the number missing. */
 int pk_fs_check_dir(const char *dir, char *out, size_t cap);
 
+/* Logs directory metadata and enumeration results to diagnose access failures. */
+void pk_fs_log_dir_status(const char *dir);
+
 void pk_fs_set_language(pk_language lang);
 pk_language pk_fs_language(void);
 const char *pk_fs_language_dir(pk_language lang);

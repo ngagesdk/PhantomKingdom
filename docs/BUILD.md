@@ -85,6 +85,8 @@ Copy the contents of your own game's `System/Apps/6RAH` directory to
 inside that folder, and `english/mestext.dat` must be in its `english`
 subfolder. If startup cannot find a complete data set, the error and SDL log
 list the required files that could not be found or accessed in that location.
+The log also reports whether the directory can be inspected and enumerated,
+including any filesystem errors and the number of entries visible to the app.
 Configure and connect Wi-Fi in the Vita's system settings before playing online.
 The VitaSDK build uses its curl
 package and SDK pthread library for cloud-save HTTPS, a patched copy of the
