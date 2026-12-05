@@ -83,8 +83,10 @@ but has not yet been verified on hardware or in an emulator.
 Copy the contents of your own game's `System/Apps/6RAH` directory to
 `ux0:/data/ngagesdk/PocketKingdom/6rah`. Files such as `6rah.app` must be
 inside that folder, and `english/mestext.dat` must be in its `english`
-subfolder. If startup cannot find a complete data set, the error and SDL log
-list the required files that could not be found or accessed in that location.
+subfolder. Alternatively, place the whole game card root there; the program
+also looks in `6rah/system/apps/6rah` for the game files. If startup cannot
+find a complete data set, the error and SDL log list the required files that
+could not be found or accessed in the recommended location.
 The log also reports whether the directory can be inspected and enumerated,
 the number of entries visible to the app and up to 20 entry names. On Vita,
 it reports native directory read errors as well. These diagnostics are only

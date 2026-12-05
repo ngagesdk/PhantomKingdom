@@ -434,6 +434,62 @@ static void test_rank_dictionary_languages(const char *dir)
     }
 }
 
+static void test_card_root_layout(const char *source)
+{
+    static const char *const files[] = {
+        "6rah.app", "pokekin.mbm", "pokeport.mbm", "mestext.dat", "unit.dat", "itemdata.dat",
+        "mapinfo.dat", "partydata.dat", "unitcol.dat", "name.dat", "bgm01.pcm", "sys01.pcm",
+        "english/mestext.dat"
+    };
+    char pref[PK_PATH_MAX], card[PK_PATH_MAX], data[PK_PATH_MAX], path[PK_PATH_MAX], from[PK_PATH_MAX];
+    size_t i, len;
+    void *contents;
+    bool ok;
+
+    SDL_snprintf(pref, sizeof(pref), "%s/cardpref", source);
+    SDL_snprintf(card, sizeof(card), "%s/6rah", pref);
+    SDL_snprintf(data, sizeof(data), "%s/System/Apps/6RAH", card);
+    SDL_snprintf(path, sizeof(path), "%s/english", data);
+    ok = SDL_CreateDirectory(path);
+    for (i = 0; i < SDL_arraysize(files); i++) {
+        SDL_snprintf(from, sizeof(from), "%s/%s", source, files[i]);
+        SDL_snprintf(path, sizeof(path), "%s/%s", data, files[i]);
+        ok = SDL_CopyFile(from, path) && ok;
+    }
+    CHECK(ok);
+    if (ok) {
+        bool higher_priority = (SDL_getenv("PK_DATA") && *SDL_getenv("PK_DATA")) ||
+                               (SDL_GetBasePath() && pk_fs_init(SDL_GetBasePath())) || pk_fs_init(".");
+        pk_fs_set_pref_dir(pref);
+        CHECK(pk_fs_init(card));
+        CHECK(SDL_strcasecmp(pk_fs_data_dir(), data) == 0);
+        contents = pk_fs_load("6rah.app", &len);
+        CHECK(contents != NULL && len > 0);
+        SDL_free(contents);
+        CHECK(pk_fs_init(pref));
+        CHECK(SDL_strcasecmp(pk_fs_data_dir(), data) == 0);
+        if (!higher_priority) {
+            CHECK(pk_fs_init(NULL));
+            CHECK(SDL_strcasecmp(pk_fs_data_dir(), data) == 0);
+        }
+        pk_fs_quit();
+        pk_fs_set_pref_dir(NULL);
+    }
+    for (i = 0; i < SDL_arraysize(files); i++) {
+        SDL_snprintf(path, sizeof(path), "%s/%s", data, files[i]);
+        SDL_RemovePath(path);
+    }
+    SDL_snprintf(path, sizeof(path), "%s/english", data);
+    SDL_RemovePath(path);
+    SDL_RemovePath(data);
+    SDL_snprintf(path, sizeof(path), "%s/System/Apps", card);
+    SDL_RemovePath(path);
+    SDL_snprintf(path, sizeof(path), "%s/System", card);
+    SDL_RemovePath(path);
+    SDL_RemovePath(card);
+    SDL_RemovePath(pref);
+}
+
 static void test_floor_continuation(void)
 {
     static const char *const files[] = {
@@ -508,6 +564,9 @@ static void test_floor_continuation(void)
         CHECK(pk_fs_check_dir(dir, list, sizeof(list)) == 1);
         CHECK(SDL_strcmp(list, "  english/mestext.dat\n") == 0);
         ok = SDL_SaveFile(path, &dummy, 1) && ok;
+    }
+    if (ok) {
+        test_card_root_layout(dir);
     }
     pk_fs_set_pref_dir(dir);
     ok = pk_fs_init(dir) && ok;

@@ -256,6 +256,8 @@ bool pk_fs_init(const char *explicit_dir)
         "data",
         "6rah",
         "6RAH",
+        "system/apps/6rah",
+        "6rah/system/apps/6rah",
         "mmc/system/apps/6rah",
         "e/System/Apps/6RAH",
         "../mmc/system/apps/6rah",
