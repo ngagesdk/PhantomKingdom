@@ -70,6 +70,19 @@ based broadcast discovery. It owns these services
 from the first successful `NET_Init` until the final `NET_Quit`; destroy
 network objects before the final shutdown.
 
+Configure and build with the PSPDEV toolchain, for example:
+
+```sh
+cmake -S . -B build-psp -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$PSPDEV/psp/share/pspdev.cmake" \
+  -DCMAKE_BUILD_TYPE=Release -DPK_BUILD_TESTS=OFF
+cmake --build build-psp
+```
+
+The build uses PSPDEV's `create_pbp_file` to fix imports and generate
+`build-psp/EBOOT.PBP`; release builds also strip the executable. Copy
+`EBOOT.PBP` and the adjacent `assets` directory into the game's PSP folder.
+
 Copy the contents of your own game's `System/Apps/6RAH` directory to
 `ngagesdk/PocketKingdom/6rah` inside the game's PSP folder. Configure Wi-Fi
 connection 1 in the PSP's Network Settings before starting the game.

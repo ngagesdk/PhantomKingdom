@@ -235,6 +235,9 @@ pk_set_c99(PhantomKingdom)
 if(WIN32)
     set_target_properties(PhantomKingdom PROPERTIES WIN32_EXECUTABLE ON)
 endif()
+if(PSP)
+    create_pbp_file(TARGET PhantomKingdom TITLE "Pocket Kingdom")
+endif()
 
 # Ship assets/ (the font files) next to the executable.
 add_custom_command(TARGET PhantomKingdom POST_BUILD

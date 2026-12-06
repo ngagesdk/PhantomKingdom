@@ -161,14 +161,8 @@ jobs:
         run: |
           dir=dist/PSP/GAME/PKNG00001
           mkdir -p "$dir/assets"
-          f=$(find build -type f \( -name PhantomKingdom.elf -o -name PhantomKingdom \) | head -n 1)
-          if [ -z "$f" ]; then
-            echo "::error::PSP executable not found; check the PSP toolchain configuration and SDL3/SDL3_net build output."
-            exit 1
-          fi
+          cp build/EBOOT.PBP "$dir/EBOOT.PBP"
           cp -R assets/fonts "$dir/assets/"
-          mksfoex "Pocket Kingdom" "$dir/PARAM.SFO"
-          pack-pbp "$dir/EBOOT.PBP" "$dir/PARAM.SFO" NULL NULL NULL NULL NULL "$f" NULL
           ls -l "$dir"
       - uses: actions/upload-artifact@v7
         with:
