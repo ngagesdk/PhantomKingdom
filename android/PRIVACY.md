@@ -1,6 +1,6 @@
 # PhantomKingdom for Android: Privacy Policy
 
-Last updated: 29 November 2026
+Last updated: 13 December 2026
 
 PhantomKingdom ("the app") is an open source reimplementation of the
 N-Gage game Pocket Kingdom. You play it with the original game files from
@@ -29,6 +29,14 @@ Only when you go online (N-Gage Arena in the game's title menu):
 | N-Gage ID (a random IMEI-shaped number made by the app on its first start) | the server binds your account to it, as the N-Gage Arena did with a phone's IMEI |
 | Kingdom name, game and match data                                          | the online game itself                                                           |
 | Your Internet (IP) address                                                 | needed for any Internet connection                                               |
+
+With "Players online" on (the default), the game also asks the same server
+how many players are online: while it shows the Scrimmage and Ranked choice,
+and on the world map while you play online, at most every 15 seconds. This
+request (`/pk/data.json`) sends no account data, only your IP address; the
+game keeps only the counts and the player names it needs to leave you out
+of them, and only while it runs. Turn the setting off and the game makes no
+such request.
 
 The server test on the start screen only opens and closes a connection; it
 sends nothing. The game protocol is not encrypted, as on the N-Gage. The
@@ -90,7 +98,7 @@ backup.
 
 ## Permissions
 
-- Internet: online play and the server test.
+- Internet: online play, the players online count and the server test.
 - Vibration: game feedback.
 - No storage permission: you pick the files to import with Android's own
   file picker, which grants access to those files only.

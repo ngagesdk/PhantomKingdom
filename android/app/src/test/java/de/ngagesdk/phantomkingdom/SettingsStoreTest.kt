@@ -58,4 +58,14 @@ class SettingsStoreTest {
         assertTrue(SettingsStore(prefs).settings.value.smooth)
         assertFalse(SettingsStore(prefs).settings.value.haptics)
     }
+
+    @Test fun playersOnlineDefaultsToOnAndPersists() {
+        val prefs = preferences()
+        val store = SettingsStore(prefs)
+        assertTrue(store.settings.value.onlineCount)
+        store.update { it.copy(onlineCount = false) }
+        assertFalse(SettingsStore(prefs).settings.value.onlineCount)
+        store.update { it.copy(onlineCount = true) }
+        assertTrue(SettingsStore(prefs).settings.value.onlineCount)
+    }
 }

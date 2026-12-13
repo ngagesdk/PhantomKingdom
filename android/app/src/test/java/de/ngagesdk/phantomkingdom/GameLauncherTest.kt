@@ -22,4 +22,11 @@ class GameLauncherTest {
         assertTrue("--arena-host" in args)
         assertTrue("--smooth" in GameLauncher.arguments(settings.copy(smooth = true), game))
     }
+
+    @Test fun playersOnlineIsEnabledByDefaultAndCanBeTurnedOff() {
+        val settings = AppSettings()
+        assertTrue(settings.onlineCount)
+        assertTrue("--online-count" in GameLauncher.arguments(settings, game))
+        assertFalse("--online-count" in GameLauncher.arguments(settings.copy(onlineCount = false), game))
+    }
 }

@@ -7,6 +7,7 @@
  *   --arena-user / --arena-pass     when set on the start screen
  *   --no-haptics                    when vibration is turned off
  *   --smooth                        when smooth rendering is enabled
+ *   --online-count                  when "Players online" is enabled
  * The game stores host, user and password in its arena.cfg
  * (pk_arena_set_account in src/game/scene_arena.c).
  *
@@ -33,6 +34,7 @@ object GameLauncher {
         if (settings.arenaPass.isNotEmpty()) { add("--arena-pass"); add(settings.arenaPass) }
         if (!settings.haptics) add("--no-haptics")
         if (settings.smooth) add("--smooth")
+        if (settings.onlineCount) add("--online-count")
     }
 
     fun launch(context: Context, settings: AppSettings): Result {

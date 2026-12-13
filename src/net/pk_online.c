@@ -62,6 +62,7 @@ void pk_online_set_room(const char *name)
 }
 
 void pk_online_set_network_available(bool available) { s_network_available = available; }
+bool pk_online_network_available(void) { return s_network_available; }
 
 const char *pk_online_room(void) { return s_room; }
 

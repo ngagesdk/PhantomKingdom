@@ -37,7 +37,7 @@ phone's IMEI: `--imei <15 digits>`.
     pocketkingdom --data /path/to/6rah
 
 Options: `--lang en|fr|de|it|es`, `--scale N`, `--fullscreen`,
-`--audio-rate HZ`, `--no-audio`, `--no-haptics`, `--smooth`, `--imei DIGITS`,
+`--audio-rate HZ`, `--no-audio`, `--no-haptics`, `--smooth`, `--online-count`, `--imei DIGITS`,
 `--pref DIR`, `--arena-host HOST --arena-test USER PASSWORD`; `--help` lists all.
 
 `--smooth` redraws moving objects, matching text and sprites, camera movement
@@ -47,6 +47,10 @@ original frames to avoid visual artifacts. Game logic, timing and sprite-frame
 animations retain their original speed; sprite artwork is not interpolated. The
 option has no effect on headless `--frames` runs. It is always on for the
 Nintendo 3DS.
+
+`--online-count` shows the number of players online, a port addition that is
+off by default (the Android app turns it on; see [NETWORK.md](NETWORK.md),
+"Players online"). Without it the game looks and behaves as before.
 
 ## Keyboard
 

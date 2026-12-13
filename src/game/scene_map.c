@@ -25,6 +25,7 @@
 #include "game/ui_dialog.h"
 #include "gfx/pk_font.h"
 #include "net/pk_online.h"
+#include "net/pk_presence.h"
 #include "platform/pk_play_games.h"
 #include <SDL3/SDL.h>
 #include <stdarg.h>
@@ -1329,6 +1330,45 @@ static void move_text(pk_object *o, pk_game *g)
     pk_drawq_text(&g->drawq, line, 0x32, 0xc6, 0xFFFFFFu, PK_ALIGN_LEFT, 1, PK_FONT_LEGEND);
 }
 
+/* Port (--online-count, the Android setting "Players online"): while
+ * online, the number of other players of the room whose last reported
+ * area is a shown area, beside it in the colour of the map's area name.
+ * Areas without players and areas not yet found stay as they are; with
+ * the setting off nothing is drawn. --online-preview shows them offline
+ * too, for the room last chosen on the Play Now screen. Only between the top bar and the
+ * panel (from 0x92). */
+#define PRESENCE_DX    6
+#define PRESENCE_DY    (-4)
+#define PRESENCE_Y_MIN 0x1c
+#define PRESENCE_Y_MAX 0x8e
+static void move_presence(pk_game *g)
+{
+    int a;
+    if (!pk_presence_enabled() || (!g->arena_online && !pk_presence_preview())) {
+        return;
+    }
+    pk_presence_want(pk_online_host());
+    for (a = 0; a < 0x2a; a++) {
+        char num[12];
+        int n, x, y;
+        if (area_info(a, 0) != g->map_page || !g->world.areas[a][36]) {
+            continue;
+        }
+        n = pk_presence_area(pk_online_room(), a, pk_online_user());
+        if (n <= 0) {
+            continue;
+        }
+        x = area_info(a, 1) - g->cam_x + PRESENCE_DX;
+        y = area_info(a, 2) - g->cam_y + PRESENCE_DY;
+        if (y < PRESENCE_Y_MIN || y > PRESENCE_Y_MAX) {
+            continue;
+        }
+        SDL_snprintf(num, sizeof(num), "%d", n);
+        pk_drawq_text_utf8(&g->drawq, num, x + 1, y + 1, 0, PK_ALIGN_LEFT, 1, PK_FONT_LEGEND);
+        pk_drawq_text_utf8(&g->drawq, num, x, y, COL_GOLD_MAP, PK_ALIGN_LEFT, 1, PK_FONT_LEGEND);
+    }
+}
+
 /* Touch (port): tap beside the kingdom in a neighbour's direction to
  * travel there, even across a page boundary. Visible areas can also be
  * selected, and the panel confirms the selection. */
@@ -1396,6 +1436,9 @@ void pk_move_update(pk_object *o, pk_game *g)
     if (o->type != 0xc2) {
         move_child(o, g);
         return;
+    }
+    if ((o->state == 3 || o->state == 7) && g->curtain == PK_CURTAIN_NONE) {
+        move_presence(g); /* port, off by default */
     }
     switch (o->state) {
     case 0: /* the map closed the curtain; it sets the pictures (0x1003db80 state 0xf) */

@@ -135,6 +135,7 @@ set(PK_CORE_SOURCES
     src/net/pk_snap.c
     src/net/pk_online.c
     src/net/pk_arena.c
+    src/net/pk_presence.c
     src/platform/pk_platform.c
     src/platform/pk_play_games.c
     src/platform/pk_host.c

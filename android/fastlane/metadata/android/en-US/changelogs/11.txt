@@ -1,0 +1,2 @@
+- New "Players online" setting (on by default): shows how many players are in Scrimmage and Ranked, and how many are in each area on the world map while you play online. Turn it off for the original look.
+- Touch: the first tap on a list row highlights it, a second tap selects it.

@@ -1,6 +1,6 @@
 /*
  * Start screen settings: PhantomLink server, N-Gage Arena account,
- * vibration, appearance. The server and account go to the game as --arena-host,
+ * smooth rendering, players online, vibration, appearance. The server and account go to the game as --arena-host,
  * --arena-user and --arena-pass on every start; the game keeps them in
  * its arena.cfg.
  *
@@ -29,6 +29,8 @@ data class AppSettings(
     /** Vibration when the game takes a tap, swipe or back gesture; off = --no-haptics. */
     val haptics: Boolean = true,
     val smooth: Boolean = true,
+    /** Players online on the world map and under the Play Now rooms; off = the original look. */
+    val onlineCount: Boolean = true,
     /** Keep the save and N-Gage ID in Play Games saved games (CloudSave.kt); off by default. */
     val cloudSave: Boolean = false,
     val phantomLinkSave: Boolean = false,
@@ -72,6 +74,7 @@ class SettingsStore internal constructor(private val prefs: SharedPreferences) {
             .putString("arena_pass", s.arenaPass)
             .putBoolean("haptics", s.haptics)
             .putBoolean("smooth", s.smooth)
+            .putBoolean("online_count", s.onlineCount)
             .putBoolean("cloud_save", s.cloudSave)
             .putBoolean("phantomlink_save", s.phantomLinkSave)
             .putString("sync_server", s.syncServer)
@@ -87,6 +90,7 @@ class SettingsStore internal constructor(private val prefs: SharedPreferences) {
             arenaPass = prefs.getString("arena_pass", null) ?: d.arenaPass,
             haptics = prefs.getBoolean("haptics", d.haptics),
             smooth = prefs.getBoolean("smooth", d.smooth),
+            onlineCount = prefs.getBoolean("online_count", d.onlineCount),
             cloudSave = prefs.getBoolean("cloud_save", d.cloudSave),
             phantomLinkSave = prefs.getBoolean("phantomlink_save", d.phantomLinkSave),
             syncServer = prefs.getString("sync_server", null) ?: d.syncServer,

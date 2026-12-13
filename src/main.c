@@ -33,6 +33,7 @@
 #include "net/pk_cloud.h"
 #include "net/pk_identity.h"
 #include "net/pk_online.h"
+#include "net/pk_presence.h"
 #include "net/pk_snap.h"
 #include "platform/pk_host.h"
 #include "platform/pk_platform.h"
@@ -65,6 +66,9 @@ typedef struct options
     bool no_audio;
     bool no_haptics;
     bool smooth;
+    bool online_count;
+    bool online_preview;
+    const char *online_preview_file;
     bool lang_set;
 } options;
 
@@ -81,6 +85,9 @@ static void usage(void)
             "  --no-audio\n"
             "  --no-haptics        no vibration on touch input\n"
             "  --smooth            interpolate movement and transitions at up to 60 FPS\n"
+            "  --online-count      show the number of players online (world map, Play Now rooms)\n"
+            "  --online-preview [FILE]  test the online visuals offline: counts from FILE (onlineUsers\n"
+            "                      JSON) or built-in sample players, Arena entry always selectable\n"
 #ifdef PK_ENABLE_ASSET_VIEWER
             "  --viewer            start in the asset viewer\n"
 #endif
@@ -181,6 +188,14 @@ static bool parse_args(int argc, char **argv, options *o)
             o->no_haptics = true;
         } else if (!SDL_strcmp(a, "--smooth")) {
             o->smooth = true;
+        } else if (!SDL_strcmp(a, "--online-count")) {
+            o->online_count = true;
+        } else if (!SDL_strcmp(a, "--online-preview")) {
+            o->online_preview = true;
+            if (next && SDL_strncmp(next, "--", 2) != 0) {
+                o->online_preview_file = next;
+                i++;
+            }
         } else if (!SDL_strcmp(a, "--verbose")) {
             o->verbose = true;
         } else if (!SDL_strcmp(a, "--help") || !SDL_strcmp(a, "-h")) {
@@ -488,6 +503,8 @@ int main(int argc, char **argv)
     }
     pk_input_init();
     pk_haptics_init(!opt.no_haptics && !headless);
+    pk_presence_set_enabled(opt.online_count);
+    pk_presence_set_preview(opt.online_preview, opt.online_preview_file);
 
     pc.scale = opt.scale;
     pc.fullscreen = opt.fullscreen;

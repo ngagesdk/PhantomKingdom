@@ -25,9 +25,13 @@ Tabs: **Game** (play, status, import), **Log**, **Settings**.
 | Imported game data | `--data <folder with 6rah.app>` | not passed for data copied over USB                 |
 | Vibrate on touch   | `--no-haptics` when off         | on                                                  |
 | Smooth rendering   | `--smooth` when on              | on                                                  |
+| Players online     | `--online-count` when on        | on                                                  |
 
 Smooth rendering interpolates movement and transitions without changing the game
-speed. Changes apply the next time the game starts.
+speed. Players online shows the number of players in the chosen room under
+Scrimmage and Ranked, and on the world map (Map > Move) the number of other
+players of your room beside each area while you play online; off keeps the
+original look. Changes apply the next time the game starts.
 
 The game saves host, user and password in `arena.cfg` itself
 (`pk_arena_set_account`). The Settings tab shows the game's IMEI from

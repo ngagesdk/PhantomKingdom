@@ -19,6 +19,7 @@
 #include "net/pk_arena.h"
 #include "net/pk_identity.h"
 #include "net/pk_online.h"
+#include "net/pk_presence.h"
 #include "net/pk_snap.h"
 
 static int g_fail, g_run;
@@ -957,6 +958,74 @@ static void test_gamepad_buttons(void)
     pk_input_quit();
 }
 
+static bool parse_json(const char *s) { return pk_presence_parse_json(s, (int)SDL_strlen(s)); }
+
+/* the player counts from PhantomLink's /pk/data.json (net/pk_presence.c) */
+static void test_presence(void)
+{
+    static const char json[] =
+        "{\"version\":1,\"description\":\"x \\\"onlineUsers\\\" y\",\"onlineUsers\":["
+        "{\"name\":\"Captain\",\"location\":\"Area 17\",\"areaId\":17,\"mode\":\"Ranked\"},"
+        "{\"name\":\"Me\",\"location\":null,\"areaId\":17,\"mode\":\"Scrimmage\"},"
+        "{\"name\":\"Navigator\",\"location\":\"Area 17\",\"areaId\":17,\"mode\":\"Scrimmage\",\"extra\":[1,{\"a\":2.5}]},"
+        "{\"name\":\"B\\u00e4r\",\"areaId\":3,\"mode\":\"Scrimmage\"},"
+        "{\"name\":\"Lobby\",\"areaId\":5,\"mode\":null},"
+        "{\"name\":\"Old\",\"location\":\"Area 0\"}"
+        "],\"players\":[]}";
+    char resp[2048];
+    int n;
+    pk_presence_reset();
+    pk_presence_set_enabled(false);
+    CHECK(pk_presence_parse_json(json, (int)SDL_strlen(json)));
+    CHECK(pk_presence_room("Scrimmage", NULL) == PK_PRESENCE_UNKNOWN); /* off: nothing */
+    pk_presence_set_enabled(true);
+    CHECK(pk_presence_room("Scrimmage", NULL) == 3);
+    CHECK(pk_presence_room("Scrimmage", "me") == 2); /* yourself left out, any case */
+    CHECK(pk_presence_room("Ranked", "me") == 1);
+    CHECK(pk_presence_room("Auction", NULL) == PK_PRESENCE_UNKNOWN);
+    CHECK(pk_presence_area("Scrimmage", 17, "Me") == 1);
+    CHECK(pk_presence_area("Ranked", 17, NULL) == 1);
+    CHECK(pk_presence_area("Scrimmage", 3, "B\xe4r") == 0); /* \u00XX names */
+    CHECK(pk_presence_area("Scrimmage", 5, NULL) == 0);
+    CHECK(pk_presence_area("Scrimmage", -1, NULL) == PK_PRESENCE_UNKNOWN);
+    /* an empty list is known; a snapshot without onlineUsers or broken
+     * JSON keeps the last one */
+    CHECK(parse_json("{\"onlineUsers\": [ ]}"));
+    CHECK(pk_presence_room("Ranked", NULL) == 0);
+    CHECK(!parse_json("{\"version\":1,\"players\":[]}"));
+    CHECK(!parse_json("{\"onlineUsers\":[{\"name\":\"A\",}]}"));
+    CHECK(pk_presence_room("Ranked", NULL) == 0);
+    /* HTTP: status, plain and chunked bodies */
+    n = SDL_snprintf(resp, sizeof(resp), "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n%s", json);
+    CHECK(pk_presence_parse_response(resp, n));
+    CHECK(pk_presence_room("Scrimmage", NULL) == 3);
+    n = SDL_snprintf(resp, sizeof(resp), "HTTP/1.0 404 Not Found\r\n\r\n%s", json);
+    CHECK(!pk_presence_parse_response(resp, n));
+    n = SDL_snprintf(resp, sizeof(resp),
+                     "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n"
+                     "5\r\n{\"onl\r\n1a;x=y\r\ninerUsers\":[{\"name\":\"A\",\"m\r\n"
+                     "12\r\node\":\"Ranked\"}]}  \r\n0\r\n\r\n");
+    CHECK(!pk_presence_parse_response(resp, n)); /* "onlinerUsers": not the key */
+    n = SDL_snprintf(resp, sizeof(resp),
+                     "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+                     "5\r\n{\"onl\r\n19;x=y\r\nineUsers\":[{\"name\":\"A\",\"m\r\n"
+                     "14\r\node\":\"Ranked\"}]}    \r\n0\r\n\r\n");
+    CHECK(pk_presence_parse_response(resp, n));
+    CHECK(pk_presence_room("Ranked", NULL) == 1);
+    /* --online-preview: built-in players, no server */
+    pk_presence_reset();
+    pk_presence_set_preview(true, NULL);
+    CHECK(pk_presence_enabled() && pk_presence_preview());
+    pk_presence_want(NULL);
+    CHECK(pk_presence_area("Scrimmage", 0, NULL) == 3);
+    CHECK(pk_presence_area("Scrimmage", 1, NULL) == 0);
+    CHECK(pk_presence_area("Ranked", 0, NULL) == 1);
+    CHECK(pk_presence_room("Scrimmage", NULL) > 0 && pk_presence_room("Ranked", NULL) > 0);
+    pk_presence_set_preview(false, NULL);
+    pk_presence_reset();
+    pk_presence_set_enabled(false);
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -977,6 +1046,7 @@ int main(int argc, char **argv)
     test_floor_with_game_data();
     test_object_lines();
     test_smooth();
+    test_presence();
     SDL_Log("%d checks, %d failed", g_run, g_fail);
     return g_fail ? 1 : 0;
 }

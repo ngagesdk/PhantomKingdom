@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -238,6 +239,21 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.width(12.dp))
                 Switch(checked = settings.smooth, onCheckedChange = { on -> onChange { it.copy(smooth = on) } })
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Players online", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Shows how many players are online under Scrimmage and Ranked, and on the world map while you play online. Turn off for the original look. Applies next time you start the game.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = settings.onlineCount, onCheckedChange = { on -> onChange { it.copy(onlineCount = on) } })
             }
         }
 

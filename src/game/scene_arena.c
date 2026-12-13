@@ -35,6 +35,7 @@
 #include "input/pk_input.h"
 #include "net/pk_identity.h"
 #include "net/pk_online.h"
+#include "net/pk_presence.h"
 #include <SDL3/SDL.h>
 
 #ifdef SDL_PLATFORM_3DS
@@ -553,6 +554,9 @@ void pk_mode_arena(pk_game *g)
         } else {
             s_state = 2; /* Play Now: Scrimmage or Ranked */
         }
+        if (pk_presence_preview()) {
+            s_state = 2; /* port: --online-preview needs no account or save */
+        }
         pk_game_set_phase(g, 1);
         return;
     }
@@ -571,6 +575,23 @@ void pk_mode_arena(pk_game *g)
         for (i = 0; i < 2; i++) {
             arena_line(g, k_room[i], 0x9c + i * 0x12, i == s_room_cur ? 0xFFFFFFu : 0xFFDC00u);
         }
+        if (pk_presence_enabled()) {
+            /* port (--online-count): the players in the chosen room, a
+             * third line in the menu's place and colour for disabled
+             * entries; nothing until the server has answered */
+            int n;
+            pk_presence_want(s_acc.host);
+            n = pk_presence_room(k_room[s_room_cur], s_acc.user);
+            if (n != PK_PRESENCE_UNKNOWN) {
+                if (n == 0) {
+                    SDL_strlcpy(line, "No players online", sizeof(line));
+                } else {
+                    SDL_snprintf(line, sizeof(line), "%d player%s online", n, n == 1 ? "" : "s");
+                }
+                pk_drawq_text_utf8(&g->drawq, line, 0x59, 0xc1, 0, PK_ALIGN_CENTER, 1, PK_FONT_DENSE);
+                pk_drawq_text_utf8(&g->drawq, line, 0x58, 0xc0, 0xB4B4B4u, PK_ALIGN_CENTER, 1, PK_FONT_DENSE);
+            }
+        }
         if (s_counter < 6) {
             break;
         }
@@ -583,6 +604,12 @@ void pk_mode_arena(pk_game *g)
         if (g->key_code == PK_SC_UP || g->key_code == PK_SC_DOWN) {
             pk_audio_play_sfx(2);
             s_room_cur ^= 1;
+        } else if (g->key_code == PK_SC_5 && pk_presence_preview()) {
+            /* port: --online-preview connects nowhere; the room only
+             * chooses the counts on the world map */
+            pk_audio_play_sfx(0);
+            pk_online_set_room(k_room[s_room_cur]);
+            s_state = 10;
         } else if (g->key_code == PK_SC_5) {
             pk_audio_play_sfx(0);
             pk_online_set_room(k_room[s_room_cur]);

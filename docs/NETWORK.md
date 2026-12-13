@@ -103,6 +103,29 @@ appearance upgrade, and immediately before each area search. This refresh
 ensures other players' search results use the current castle, transporter,
 mark and colour.
 
+## Players online
+
+With `--online-count` (the Android setting "Players online", on by default
+there) the game shows how many players are online; without it nothing is
+fetched or drawn (`net/pk_presence.c`):
+
+- under Scrimmage and Ranked on the Play Now screen, a third line in the
+  menu's grey: the players in the room under the cursor;
+- on the world map (Map > Move) while online: beside each shown area, the
+  number of other players of your room whose last reported area it is, in
+  the colour of the area name. Areas without players, and areas not found
+  yet, stay unchanged.
+
+The numbers come from the server's leaderboard snapshot, `GET /pk/data.json`
+on TCP 80 of the Arena host (PhantomLink's `pk_web_root`, see its `pk/`
+site README): the array `onlineUsers` with `name`, `areaId` and `mode`.
+Your own name is left out of the counts. The request is HTTP/1.0 without
+account data; it runs only while one of these screens is shown, at once and
+then every 15 seconds (60 seconds after a failure), and counts older than 60
+seconds are not shown. A server without the site answers with an error and
+the game shows nothing. Like the web map, the area counts only reflect the
+last area each game reported.
+
 ## Cloud saves on consoles
 
 The 3DS, PSP, and Vita sync the same PhantomLink cloud save as the Android

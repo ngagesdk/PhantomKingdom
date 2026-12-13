@@ -21,6 +21,7 @@
 #include "game/pk_world.h"
 #include "gfx/pk_font.h"
 #include "input/pk_haptics.h"
+#include "net/pk_presence.h"
 
 /* Original addresses of tables used here (read from 6rah.app). */
 #define TBL_TITLE_FRAMES 0x100aff80u /* frames cut from bitmap 7 */
@@ -412,7 +413,7 @@ void pk_title_update(pk_object *o, pk_game *g)
         o->counter++;
         o->flags &= ~(Uint32)PK_OBJ_SPRITE;
         if (g->title_ready == 1) {
-            g->arena_available = pk_world_arena_unlocked();
+            g->arena_available = pk_world_arena_unlocked() || pk_presence_preview(); /* port: --online-preview */
             g->cursor = 0;
             o->counter = 0;
             o->state = 5;
@@ -420,6 +421,7 @@ void pk_title_update(pk_object *o, pk_game *g)
         break;
     case 4:
         g->arena_available = pk_world_arena_unlocked(); /* game+0x43c / +0x440 from the save */
+        g->arena_available |= pk_presence_preview(); /* port: --online-preview */
         menu_wait(o, g, 5, 0);
         break;
     case 5:

@@ -1,0 +1,2 @@
+- Neue Einstellung „Players online“ (standardmäßig an): zeigt, wie viele Spieler in Scrimmage und Ranked sind, und beim Online-Spiel auf der Weltkarte, wie viele in jedem Gebiet sind. Ausschalten für das originale Aussehen.
+- Touch: Der erste Tipp auf eine Listenzeile markiert sie, ein zweiter wählt sie aus.
