@@ -72,6 +72,7 @@ B selects and A is the right soft key (back).
 | Gesture | Does |
 |---|---|
 | Tap / left click on a menu entry, list row, button or map cell | moves the cursor there and selects it |
+| Tap / left click on a row of a list with an info panel (parties, units, items, shop) | highlights it and shows its info; a tap on the highlighted row selects it |
 | Tap / click anywhere on a screen without choices (texts, pop-ups) | 5 (continue) |
 | Swipe up / down, mouse wheel | scrolls lists (short menus: moves the cursor) |
 | Swipe left / right | left / right (pages, values); in battle pans the battlefield |

@@ -377,7 +377,7 @@ void pk_unit_list_update(pk_object *o, pk_game *g)
         break;
     case 2:
         /* touch: rows, the arrows, scrolling */
-        pk_tap_rows(g, 8, 0x1e, 0xa0, 0x14, SDL_min(5, n - g->list_top), &g->cursor);
+        pk_tap_rows_pick(g, 8, 0x1e, 0xa0, 0x14, SDL_min(5, n - g->list_top), &g->cursor);
         if (pk_tap(g, 0x40, 0x10, 0x30, 0xe) && g->list_top > 0) {
             g->list_top--;
             pk_audio_play_sfx(2);
@@ -731,7 +731,7 @@ void pk_team_list_update(pk_object *o, pk_game *g)
         break;
     case 2:
         /* touch: the four team rows, the arrows, scrolling */
-        pk_tap_rows(g, 0, 0x28, 0xb0, 0x14, 4, &g->cursor);
+        pk_tap_rows_pick(g, 0, 0x28, 0xb0, 0x14, 4, &g->cursor);
         if (pk_tap(g, 0x40, 0x16, 0x30, 0x12) && g->list_top > 0) {
             g->list_top--;
             pk_audio_play_sfx(2);

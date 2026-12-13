@@ -358,7 +358,7 @@ static void buy_items_update(pk_object *o, pk_game *g)
         item_info(g);
         break;
     case 2:
-        pk_tap_rows(g, 8, 0x1e, 0xa0, 0x14, SDL_min(5, pk_r.shop_count - g->list_top), &g->cursor); /* touch */
+        pk_tap_rows_pick(g, 8, 0x1e, 0xa0, 0x14, SDL_min(5, pk_r.shop_count - g->list_top), &g->cursor); /* touch */
         pk_swipe_list(g, &g->list_top, &g->cursor, pk_r.shop_count, 5);
         if (g->key_code == PK_SC_UP) {
             pk_audio_play_sfx(2);
@@ -547,7 +547,7 @@ static void buy_units_update(pk_object *o, pk_game *g)
         unit_info(g);
         break;
     case 2:
-        pk_tap_rows(g, 8, 0x1e, 0xa0, 0x14, SDL_min(5, pk_r.unit_shop_count - g->list_top), &g->cursor); /* touch */
+        pk_tap_rows_pick(g, 8, 0x1e, 0xa0, 0x14, SDL_min(5, pk_r.unit_shop_count - g->list_top), &g->cursor); /* touch */
         pk_swipe_list(g, &g->list_top, &g->cursor, pk_r.unit_shop_count, 5);
         if (g->key_code == PK_SC_UP) {
             pk_audio_play_sfx(2);

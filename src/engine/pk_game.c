@@ -377,6 +377,27 @@ bool pk_tap_rows(pk_game *g, int x, int y, int w, int h, int rows, int *cursor)
     return hit;
 }
 
+bool pk_tap_rows_pick(pk_game *g, int x, int y, int w, int h, int rows, int *cursor)
+{
+    int i;
+    bool hit = false;
+    for (i = 0; i < rows; i++) {
+        if (pk_tap(g, x, y + i * h, w, h)) {
+            if (*cursor == i) {
+                g->key_code = PK_SC_5; /* second tap: select */
+            } else {
+                *cursor = i; /* first tap: highlight, show its info */
+                pk_audio_play_sfx(2);
+            }
+            hit = true;
+        }
+    }
+    if (rows <= 0) {
+        g->tap_targets++;
+    }
+    return hit;
+}
+
 bool pk_tap_any(pk_game *g)
 {
     g->tap_targets++;

@@ -185,6 +185,10 @@ int pk_swipe_y(pk_game *g);
 /* rows of h pixels from (x, y): a tap on row i sets *cursor = i and
  * makes this tick's key the select key */
 bool pk_tap_rows(pk_game *g, int x, int y, int w, int h, int rows, int *cursor);
+/* like pk_tap_rows for lists that show the highlighted entry's info: a
+ * tap on another row only moves the cursor there, a tap on the
+ * highlighted row makes this tick's key the select key */
+bool pk_tap_rows_pick(pk_game *g, int x, int y, int w, int h, int rows, int *cursor);
 int pk_swipe_x(pk_game *g);
 /* Moves a list's first visible entry by the scroll steps, keeping the
  * cursor on the same entry while it stays visible; returns true if it
