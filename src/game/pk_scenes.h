@@ -49,6 +49,7 @@ void pk_combine_update(pk_object *o, pk_game *g); /* 0x100329a0 Lab > Combine */
 void pk_combine_confirm_update(pk_object *o, pk_game *g); /* 0x100342b8 its confirmation */
 void pk_vault_update(pk_object *o, pk_game *g);   /* 0x1003b9a8 Lab > Vault */
 void pk_rankup_update(pk_object *o, pk_game *g);  /* 0x10053a70 Lab > Rank Up */
+void pk_rankup_confirm_update(pk_object *o, pk_game *g); /* 0x10054f8c its preview */
 void pk_upgrade_update(pk_object *o, pk_game *g); /* 0x10045dc8 Lab > Upgrade */
 void pk_quest_update(pk_object *o, pk_game *g);   /* 0x100525ac quest spots */
 void pk_quest_begin(pk_game *g, int area, int spot, int team);

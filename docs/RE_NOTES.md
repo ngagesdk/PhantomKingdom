@@ -378,7 +378,8 @@ Port: scene_lab.c (panels: see "Lab panels").
   +0x440 > 1 (FUN_1007aa30). FUN_10057dd4: the unit becomes the new
   type at level 0 (name kept, weapon dropped, leaves its team); costs
   new rank * 200; emblem used. Pop-ups 0x18 (no loot), 0x1a (done,
-  "XXX" = the class from +0x574).
+  "XXX" = the class from +0x574). The confirm page previews the new
+  class (see "Lab panels"); the port calls it pk_rankup_confirm_update.
 - Upgrade 0x10045dc8: castle tier (+0x4e4 & 3; 0x1009863c), +0x4e8 and
   +0x4ec (5 choices each, 5 = none; 0x1009864c / 0x10098664), castle
   style (+0x4e4 >> 2, 2000). Shown on the world map. Pop-up 0x21.
@@ -937,7 +938,15 @@ the empty labels 0x7f / 0x80 / 0x97 in 0x666666, help 0xf6 / 0xf5 / 0xf7 /
 (8,0x23) and emblem (8,0x41), buttons 0x2c and 0x146 (Dictionary) at
 0x32,0x5f / 0x32,0x73, the unit's face (image 0x19, frames 0x1009d41c,
 template word 14 * 2) and class name or 0x62, the emblem (0x3a) or 0x81,
-help 0xfd..0xff / 0x147. Dictionary (0x10056738): 70 emblem recipes (table
+help 0xfd..0xff / 0x147; the unit list opened from here adds a Level line
+(0x26; the list's rank stars are at y 0xb6). Rank Up preview (0x10054f8c, texts 0x10057708), opened once a unit
+and an emblem are chosen: a window of 24 rows (frames 0x40..0x42, y 0x14 +
+4 * i) with the new class's icon at 0x10,0x19, stars at 0x2f + 6 * i,0x36,
+name, race, HP, Slot, ATK, DEF, INT, AGI, DEX, WIS and ability from template
+slot 6 (+0x1916c); buttons 0x2c / 0x10 at 8,0x78 and 0x5c,0x78; mestext 0x2d
+at 0xa,0xab and 0x22 + " %d loot" at 0xa,0xbd. No entry in rankup.dat: only
+mestext 0xf (No Data) at 0x58,0x3c and Back. Sound 0 for both buttons and
+when done, 1 for the back key. Dictionary (0x10056738): 70 emblem recipes (table
 0x1009dd4c: ore, jewel, other material, name index into the seventh name
 block of itemdata.dat), known ones flagged in game+0x5bc by FUN_1005826c,
 which only the Combine function FUN_10063570 calls, when it succeeds and

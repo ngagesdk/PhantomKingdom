@@ -1,0 +1,3 @@
+- RankUp: the preview of the new class is back, with its stats, ability and cost, as in the original. The unit list there also shows the level.
+- Dictionary: recipes are now recorded when you combine an emblem, and the selected one shows its materials. Added the scroll arrows.
+- The rank bar in the unit list is back in its original place.

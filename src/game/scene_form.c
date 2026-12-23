@@ -172,6 +172,9 @@ static void unit_list_info(pk_game *g)
         shadow_num(g, "%d", unit(g, i)[17], 0, 0x2d, y, COL_WHITE, PK_ALIGN_LEFT);
         shadow_mes(g, 0x26, 0x6c, y, COL_WHITE, PK_ALIGN_RIGHT); /* Level : */
         shadow_num(g, "%d", unit(g, i)[1], 0, 0x6c, y, COL_WHITE, PK_ALIGN_LEFT);
+    } else if (g->call_ret_fn == pk_rankup_update) {
+        shadow_mes(g, 0x26, 0x2d, y, COL_WHITE, PK_ALIGN_RIGHT); /* Level : */
+        shadow_num(g, "%d", unit(g, i)[1], 0, 0x2d, y, COL_WHITE, PK_ALIGN_LEFT);
     } else if (g->call_ret_fn == pk_shop_update) {
         shadow_mes(g, 0x18, 0x2d, y, COL_WHITE, PK_ALIGN_RIGHT);
         shadow_num(g, "%d", pk_r.unit[g->cursor].price, 0, 0x2d, y, COL_WHITE, PK_ALIGN_LEFT);
@@ -362,7 +365,7 @@ void pk_unit_list_update(pk_object *o, pk_game *g)
         pk_object_spawn(g, pk_unit_list_update, g->slide, 0x30, 0x30, 1, 0x58, 0x87);
         if (n > 0) {
             for (i = 1; i <= 10; i++) {
-                pk_object_spawn(g, pk_unit_list_update, g->slide, 0x60, 0x60, i, 0x29 + i * 6, 0xbf);
+                pk_object_spawn(g, pk_unit_list_update, g->slide, 0x60, 0x60, i, 0x29 + i * 6, 0xb6);
             }
         }
         o->counter = 0;

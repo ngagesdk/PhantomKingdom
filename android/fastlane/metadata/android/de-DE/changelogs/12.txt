@@ -1,0 +1,3 @@
+- Rangerhöhung: Die Vorschau der neuen Klasse mit Werten, Fähigkeit und Kosten ist wie im Original vorhanden. Die Einheitenliste zeigt dort auch das Level.
+- Verzeichnis: Rezepte werden jetzt beim Kombinieren eines Emblems eingetragen, das gewählte zeigt seine Materialien. Scrollpfeile ergänzt.
+- Die Rangleiste in der Einheitenliste ist wieder an der originalen Stelle.

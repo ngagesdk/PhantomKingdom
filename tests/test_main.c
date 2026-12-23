@@ -526,6 +526,145 @@ static void test_dictionary_arrows(void)
     pk_game_shutdown(&g);
 }
 
+static bool rankup_test_text(const pk_game *g, const char *want)
+{
+    int i, k;
+    for (i = 0; i < g->drawq.text_count; i++) {
+        const Uint16 *t = g->drawq.text[i].text;
+        for (k = 0; want[k] && t[k] == (Uint8)want[k]; k++) {
+        }
+        if (!want[k] && t[k] == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The Rank Up preview: the new class's values and cost, "No Data" with
+ * only Back when rankup.dat has no entry, too little loot, touch, and
+ * the rank up itself. rankup.dat here: type 1 + emblem 7 = type 2 from
+ * level 3 on. */
+static void test_rankup_preview(const char *dir)
+{
+    enum
+    {
+        RP_NO_ENTRY,
+        RP_LOW_LEVEL,
+        RP_POOR,
+        RP_BACK,
+        RP_BACK_KEY,
+        RP_OK,
+        RP_OK_TOUCH,
+        RP_CASES
+    };
+    static pk_game g;
+    Uint8 rank[24] = { 0 }, unit[3 * 0xa0] = { 0 }, dummy = 0;
+    char path[PK_PATH_MAX];
+    int n, i;
+
+    rank[0] = 1;
+    rank[16] = 2;
+    rank[17] = 1;
+    rank[18] = 7;
+    rank[19] = 3;
+    unit[2 * 0xa0] = 'K';
+    unit[2 * 0xa0 + 0x30] = 'R';
+    for (i = 0; i < 15; i++) {
+        unit[2 * 0xa0 + 0x90 + i] = (Uint8)(100 + i);
+    }
+    unit[2 * 0xa0 + 0x91] = 4; /* rank */
+    SDL_snprintf(path, sizeof(path), "%s/rankup.dat", dir);
+    CHECK(SDL_SaveFile(path, rank, sizeof(rank)));
+    SDL_snprintf(path, sizeof(path), "%s/unit.dat", dir);
+    CHECK(SDL_SaveFile(path, unit, sizeof(unit)));
+    for (n = 0; n < RP_CASES; n++) {
+        bool valid = n != RP_NO_ENTRY && n != RP_LOW_LEVEL, done = n == RP_OK || n == RP_OK_TOUCH;
+        pk_object *root;
+        pk_game_init(&g);
+        pk_world_reset(&g);
+        g.world.units[0][0] = 1;
+        g.world.units[0][1] = n == RP_LOW_LEVEL ? 2 : 3;
+        g.world.unit_count = 1;
+        g.world.items[0][0] = 4;
+        g.world.items[0][1] = n == RP_NO_ENTRY ? 8 : 7;
+        g.world.item_count = 1;
+        g.loot = n == RP_POOR ? 799 : 800;
+        root = pk_object_spawn(&g, pk_rankup_update, 0xc2, 0xc, 0, 0, 0, 0);
+        CHECK(root != NULL);
+        if (!root) {
+            pk_game_shutdown(&g);
+            continue;
+        }
+        g.curtain = PK_CURTAIN_HELD;
+        root->counter = 3;
+        upgrade_test_tick(&g);
+        g.curtain = PK_CURTAIN_NONE;
+        g.tap = 1; /* RankUp without a unit and an emblem: nothing */
+        g.tap_x = 0x50;
+        g.tap_y = 0x68;
+        upgrade_test_tick(&g);
+        CHECK(root->update == pk_rankup_update && root->state == 0xd);
+        g.dlg_result = 0;
+        g.list_top = g.cursor = 0;
+        root->state = 0x10; /* the unit is chosen */
+        upgrade_test_tick(&g);
+        g.list_top = g.cursor = 0;
+        root->state = 0x11; /* the emblem */
+        upgrade_test_tick(&g);
+        g.tap = 1;
+        g.tap_x = 0x50;
+        g.tap_y = 0x68;
+        upgrade_test_tick(&g);
+        CHECK(root->update == pk_rankup_confirm_update);
+        for (i = 0; i < 16; i++) {
+            upgrade_test_tick(&g);
+        }
+        CHECK(root->state == 2);
+        CHECK(g.world.units[0][0] == 1 && g.world.item_count == 1);
+        CHECK(upgrade_test_count(&g, 0x10) == 24 && upgrade_test_count(&g, 0x20) == 2);
+        CHECK(upgrade_test_count(&g, 0x30) == (valid ? 11 : 0));
+        CHECK(rankup_test_text(&g, "K") == valid && rankup_test_text(&g, "R") == valid);
+        CHECK(rankup_test_text(&g, " 800 loot") == valid);
+        for (i = 103; i <= 110; i++) { /* Slot, HP, ATK, DEF, AGI, DEX, WIS, INT */
+            char num[8];
+            SDL_snprintf(num, sizeof(num), "%d", i);
+            CHECK(rankup_test_text(&g, num) == valid);
+        }
+        if (n == RP_BACK || !valid) { /* without a new class the cursor stays on Back */
+            g.key_code = PK_SC_RIGHT;
+            upgrade_test_tick(&g);
+        }
+        if (!valid) { /* and its RankUp button takes no tap */
+            g.tap = 1;
+            g.tap_x = 0x10;
+            g.tap_y = 0x80;
+            upgrade_test_tick(&g);
+            g.tap = 0;
+            CHECK(root->update == pk_rankup_confirm_update && root->state == 2);
+        }
+        if (n == RP_OK_TOUCH) {
+            g.tap = 1;
+            g.tap_x = 0x10;
+            g.tap_y = 0x80;
+        } else {
+            g.key_code = n == RP_BACK_KEY ? PK_SC_BACK : PK_SC_5;
+        }
+        for (i = 0; i < 10; i++) {
+            upgrade_test_tick(&g);
+        }
+        CHECK(root->update == pk_rankup_update && root->state == 0xd);
+        CHECK(g.world.units[0][0] == (done ? 2 : 1));
+        CHECK(g.world.units[0][1] == (done ? 0 : n == RP_LOW_LEVEL ? 2 : 3));
+        CHECK(g.world.item_count == (done ? 0 : 1));
+        CHECK(g.loot == (done ? 0 : n == RP_POOR ? 799 : 800));
+        pk_game_shutdown(&g);
+    }
+    SDL_snprintf(path, sizeof(path), "%s/rankup.dat", dir);
+    CHECK(SDL_RemovePath(path));
+    SDL_snprintf(path, sizeof(path), "%s/unit.dat", dir);
+    CHECK(SDL_SaveFile(path, &dummy, 1));
+}
+
 static void test_rank_dictionary_languages(const char *dir)
 {
     static const char *const names[] = { "english", "french", "german", "italian", "spanish" };
@@ -752,6 +891,7 @@ static void test_floor_continuation(void)
     if (ok) {
         test_combine_dictionary(dir);
         test_dictionary_arrows();
+        test_rankup_preview(dir);
         test_rank_dictionary_languages(dir);
         /* Yes, No in modes 2/3, final floor, loss, touch, full queue,
          * ordinary battle and Back on the choice. */

@@ -929,13 +929,13 @@ static void dict_draw(pk_game *g)
     dict_recipe_draw(g);
 }
 
-static void do_rankup(pk_game *g)
+/* false: not enough loot (help 0x18) */
+static bool do_rankup(pk_game *g)
 {
     int cost = rank_cost();
     if (g->loot < cost) {
-        pk_audio_play_sfx(4);
         pk_help(g, 1, 0x18);
-        return;
+        return false;
     }
     pk_unit_template(s_rank.result, 9);
     SDL_memcpy(s_rank_name, pk_r.unit[9].name, sizeof(s_rank_name));
@@ -945,9 +945,231 @@ static void do_rankup(pk_game *g)
     pk_items_sort(g);
     pk_units_level(g);
     s_rank.unit = s_rank.emblem = s_rank.result = 0xff;
-    pk_audio_play_sfx(3);
-    pk_help_set_word(s_rank_name);
-    pk_help(g, 1, 0x1a);
+    return true;
+}
+
+/* ---- the Rank Up preview (0x10054f8c, texts 0x10057708) ----------------
+ * the lookup runs again on entry; the window (frames 0x40..0x42, y
+ * 0x14 + 4 * i, 24 rows) shows the new class: its icon (byte 0 * 2) at
+ * 0x10, 0x19, rank stars at 0x2f + 6 * (i - 1), 0x36, name, race and
+ * values; the buttons 0xb / 0xc at 8, 0x78 (mestext 0x2c) and 0x5c, 0x78
+ * (0x10), the cursor at 8 + 0x54 * choice. The panel asks mestext 0x2d
+ * with the cost (0x22 + " %d loot"). Without a new class the window says
+ * "No Data" (0xf) and only Back can be chosen. All of it slides in. */
+#define RP_SLOT 6 /* the original's template slot, +0x1916c */
+static int s_rp_choice;
+
+/* mestext `id` followed by ASCII text */
+static void rp_join(int id, const char *tail, const Uint16 *tail16, Uint16 *out, int cap)
+{
+    const Uint16 *w;
+    int k = 0;
+    for (w = pk_data_text(PK_TBL_MESTEXT, id); w && *w && *w != 0x1b && k < cap - 1; w++) {
+        out[k++] = *w;
+    }
+    for (; *tail && k < cap - 1; tail++) {
+        out[k++] = (Uint8)*tail;
+    }
+    for (; tail16 && *tail16 && *tail16 != 0x1b && k < cap - 1; tail16++) {
+        out[k++] = *tail16;
+    }
+    out[k] = 0;
+}
+
+static void rp_value(pk_game *g, int id, int value, int x, int gap, int y)
+{
+    char num[16];
+    pk_game_mestext(g, id, x, y, 0, PK_ALIGN_RIGHT, 0, PK_FONT_DENSE);
+    SDL_snprintf(num, sizeof(num), "%d", value);
+    pk_drawq_text_utf8(&g->drawq, num, x + gap, y, 0, PK_ALIGN_LEFT, 0, PK_FONT_DENSE);
+}
+
+/* 0x10057708 */
+static void rp_stats_draw(pk_game *g, int x, int y)
+{
+    const pk_unit_info *u = &pk_r.unit[RP_SLOT];
+    Uint16 line[PK_TEXTQ_CHARS + 1];
+    pk_drawq_text(&g->drawq, u->name, x + 0x28, y + 0x27, 0, PK_ALIGN_LEFT, 0, PK_FONT_DENSE);
+    pk_game_mestext(g, 0x20, x + 0x2b, y + 0x35, 0, PK_ALIGN_RIGHT, 0, PK_FONT_DENSE); /* Race : */
+    pk_drawq_text(&g->drawq, u->race, x + 0x2d, y + 0x35, 0, PK_ALIGN_LEFT, 0, PK_FONT_DENSE);
+    pk_game_mestext(g, 0x19, x + 0x2b, y + 0x40, 0, PK_ALIGN_RIGHT, 0, PK_FONT_DENSE); /* Rank : */
+    rp_value(g, 0x2e, u->b[4], x + 0x2b, 1, y + 0x4c);  /* HP */
+    rp_value(g, 0x1b, u->b[5], x + 0x24, 0, y + 0x57);  /* ATK */
+    rp_value(g, 0x2f, u->b[7], x + 0x24, 0, y + 0x62);  /* AGI */
+    rp_value(g, 0x30, u->b[3], x + 0x97, 0, y + 0x4c);  /* Slot */
+    rp_value(g, 0x1c, u->b[6], x + 0x5e, 0, y + 0x57);  /* DEF */
+    rp_value(g, 0x31, u->b[8], x + 0x5e, 0, y + 0x62);  /* DEX */
+    rp_value(g, 0x32, u->b[10], x + 0x97, 0, y + 0x57); /* INT */
+    rp_value(g, 0x33, u->b[9], x + 0x97, 0, y + 0x62);  /* WIS */
+    rp_join(0x34, " ", u->skill, line, (int)SDL_arraysize(line)); /* Ability : */
+    pk_drawq_text(&g->drawq, line, x + 2, y + 0x6e, 0, PK_ALIGN_LEFT, 0, PK_FONT_DENSE);
+}
+
+/* the parts of the page; o->work[0]: 0 sliding in, 1 in place, 2 sliding out */
+static void rp_obj(pk_object *o, pk_game *g)
+{
+    if (o->state == 8) { /* the cursor */
+        pk_object_animate(o);
+    }
+    if (o->work[0] == 0) {
+        pk_ui_slide_in(o);
+        if (++o->counter > 5) {
+            o->counter = 0;
+            o->work[0] = 1;
+        }
+    } else if (o->work[0] == 1) {
+        if (o->state == 8) {
+            o->x = s_rp_choice * 0x54 + 8;
+        } else if (o->state == 0x20) {
+            o->frame = s_rp_choice == o->arg1 ? 0xc : 0xb;
+        }
+        if (pk_ui_root_left(g, pk_rankup_confirm_update)) {
+            o->counter = 0;
+            o->work[0] = 2;
+        }
+    } else if (pk_ui_slide_out(o, g)) {
+        pk_object_kill(o);
+    }
+    if (o->state == 0x20) {
+        pk_game_mestext(g, o->arg1 == 0 ? 0x2c : 0x10, o->x + 0x26, o->y + 0xc, 0, PK_ALIGN_CENTER, 0, PK_FONT_DENSE);
+    } else if (o->state == 0x50) {
+        rp_stats_draw(g, o->x, o->y);
+    }
+}
+
+static void rp_spawn(pk_game *g, int state, int arg1, int x, int y)
+{
+    pk_object *o = pk_object_spawn(g, rp_obj, 0, state, state, arg1, x, y);
+    if (!o) {
+        return;
+    }
+    pk_object_clear_work(o);
+    o->counter = 0;
+    o->layer = 0;
+    pk_ui_start_offset(o);
+    if (state == 0x50) { /* only draws the texts */
+        o->flags = 0x440;
+        return;
+    }
+    if (state == 0x30 && arg1 == 0) { /* the icon of the new class */
+        pk_ui_setup_sprite(g, o, 0x19, 0x1009d41cu, 0x4c1);
+        o->frame = pk_r.unit[RP_SLOT].b[0] * 2;
+        return;
+    }
+    pk_ui_setup_sprite(g, o, 0x17, 0x1009c18cu, 0x4c1);
+    switch (state) {
+    case 8:
+        o->layer = 1;
+        o->frame = 0;
+        pk_ui_cursor_anim(g, o);
+        break;
+    case 0x10:
+        o->frame = arg1 + 0x40;
+        break;
+    case 0x20:
+        o->frame = s_rp_choice == arg1 ? 0xc : 0xb;
+        break;
+    default: /* a rank star */
+        o->frame = arg1 > pk_r.unit[RP_SLOT].b[1] ? 0x3f : 0x3e;
+        break;
+    }
+}
+
+static void rp_shadow(pk_game *g, const Uint16 *s, int x, int y)
+{
+    pk_drawq_text(&g->drawq, s, x + 1, y + 1, 0, PK_ALIGN_LEFT, 0, PK_FONT_LEGEND);
+    pk_drawq_text(&g->drawq, s, x, y, 0xFFFFFFu, PK_ALIGN_LEFT, 0, PK_FONT_LEGEND);
+}
+
+void pk_rankup_confirm_update(pk_object *o, pk_game *g)
+{
+    int i;
+    switch (o->state) {
+    case 0:
+        rank_lookup(g);
+        s_rp_choice = s_rank.result == 0xff ? 1 : 0;
+        if (s_rank.result != 0xff) {
+            pk_unit_template(s_rank.result, RP_SLOT);
+        }
+        for (i = 0; i < 24; i++) {
+            rp_spawn(g, 0x10, i == 0 ? 0 : i == 23 ? 2 : 1, 0, 0x14 + 4 * i);
+        }
+        rp_spawn(g, 0x20, 0, 8, 0x78);
+        rp_spawn(g, 0x20, 1, 0x5c, 0x78);
+        if (s_rank.result != 0xff) {
+            rp_spawn(g, 0x30, 0, 0x10, 0x19);
+            for (i = 1; i <= 10; i++) {
+                rp_spawn(g, 0x30, i, 0x2f + 6 * (i - 1), 0x36);
+            }
+            rp_spawn(g, 0x50, 0, 0, 0);
+        }
+        rp_spawn(g, 8, 1, s_rp_choice * 0x54 + 8, 0x78);
+        o->counter = 0;
+        o->state = 1;
+        break;
+    case 1:
+        if (++o->counter > 11) {
+            o->counter = 0;
+            o->state = 2;
+        }
+        break;
+    case 2:
+        /* touch: the two buttons */
+        if (pk_tap(g, 8, 0x78, 0x4c, 0x16) && s_rank.result != 0xff) {
+            s_rp_choice = 0;
+            g->key_code = PK_SC_5;
+        }
+        if (pk_tap(g, 0x5c, 0x78, 0x4c, 0x16)) {
+            s_rp_choice = 1;
+            g->key_code = PK_SC_5;
+        }
+        if (g->key_code == PK_SC_LEFT || g->key_code == PK_SC_RIGHT) {
+            pk_audio_play_sfx(2);
+            s_rp_choice = s_rank.result == 0xff ? 1 : (s_rp_choice + 1) % 2;
+        }
+        if (s_rank.result != 0xff) {
+            Uint16 line[PK_TEXTQ_CHARS + 1];
+            char num[24];
+            rp_join(0x2d, "", NULL, line, (int)SDL_arraysize(line)); /* Carry out RankUp? */
+            rp_shadow(g, line, 0xa, 0xab);
+            SDL_snprintf(num, sizeof(num), " %d loot", pk_r.unit[RP_SLOT].b[1] * 200);
+            rp_join(0x22, num, NULL, line, (int)SDL_arraysize(line)); /* Cost : */
+            rp_shadow(g, line, 0xa, 0xbd);
+        } else {
+            pk_game_mestext(g, 0xf, 0x58, 0x3c, 0, PK_ALIGN_CENTER, 0, PK_FONT_DENSE); /* No Data */
+        }
+        if (g->key_code == PK_SC_5) {
+            pk_audio_play_sfx(0);
+            if (s_rp_choice == 0) {
+                if (do_rankup(g)) {
+                    o->state = 3;
+                    break;
+                }
+                g->dlg_result = 0; /* not enough loot */
+            } else {
+                g->dlg_result = 1;
+            }
+            g->slide = 1;
+            pk_object_return(g, o);
+        } else if (g->key_code == PK_SC_BACK) {
+            pk_audio_play_sfx(1);
+            s_rank.result = 0xff;
+            g->dlg_result = 1;
+            g->slide = 1;
+            pk_object_return(g, o);
+        }
+        break;
+    case 3: /* done */
+        pk_help_set_word(s_rank_name);
+        pk_help(g, 1, 0x1a);
+        pk_audio_play_sfx(0);
+        g->dlg_result = 0;
+        g->slide = 1;
+        pk_object_return(g, o);
+        break;
+    default:
+        break;
+    }
 }
 
 void pk_rankup_update(pk_object *o, pk_game *g)
@@ -1024,12 +1246,9 @@ void pk_rankup_update(pk_object *o, pk_game *g)
                 }
                 pk_object_spawn(g, dict_arrow_update, 0, 0x30, 0x30, 0, 0x58, 0x19);
                 pk_object_spawn(g, dict_arrow_update, 0, 0x30, 0x30, 1, 0x58, 0x87);
-            } else if (s_rank.result != 0xff) {
-                o->work[7] = 0;
-                g->dlg_type = 0xc;
-                pk_object_call(g, o, pk_dialog_update, 0, pk_rankup_update, 0x12);
             } else if (s_rank.unit != 0xff && s_rank.emblem != 0xff) {
-                pk_help(g, 1, 0x19); /* these cannot rank up together */
+                o->work[7] = 0;
+                pk_object_call(g, o, pk_rankup_confirm_update, 0, pk_rankup_update, 0x12);
             }
         } else if (g->key_code == PK_SC_BACK) {
             pk_audio_play_sfx(1);
@@ -1107,10 +1326,7 @@ void pk_rankup_update(pk_object *o, pk_game *g)
         rank_lookup(g);
         o->state = 0xd;
         break;
-    case 0x12:
-        if (g->dlg_result == 0 && g->list_top + g->cursor == 0) {
-            do_rankup(g);
-        }
+    case 0x12: /* back from the preview */
         o->state = 0xd;
         break;
     case 0x20:
@@ -1460,6 +1676,7 @@ void pk_reset_scene_lab(void)
     s_cc_full = 0;
     SDL_zero(s_rank);
     SDL_zeroa(s_rank_name);
+    s_rp_choice = 0;
     SDL_zero(s_dict);
     SDL_zero(s_upg);
 }
