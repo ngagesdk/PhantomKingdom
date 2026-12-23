@@ -376,6 +376,156 @@ static void test_upgrade_confirmation(void)
     pk_game_shutdown(&g);
 }
 
+/* Puts the first material of a kind in the marked Combine slot. */
+static void combine_test_pick(pk_game *g, pk_object *root, int kind)
+{
+    root->state = 0x10;
+    g->dlg_result = 0;
+    g->dlg_type = kind;
+    g->list_top = g->cursor = 0;
+    upgrade_test_tick(g);
+    g->key_code = PK_SC_DOWN;
+    upgrade_test_tick(g);
+}
+
+/* The emblem dictionary learns a recipe when Combine makes the emblem. The
+ * synthetic 6rah.app has recipe 1 = ore 1, jewel 2, other 3. */
+static void test_combine_dictionary(const char *dir)
+{
+    static const struct
+    {
+        int kind, rate, ore, extra_a, extra_b, known;
+    } k_case[] = {
+        { 4, 100, 1, 2, 3, 1 }, /* made: known */
+        { 4, 100, 1, 3, 2, 1 }, /* the extras in the other order */
+        { 4, 0, 1, 2, 3, 0 },   /* failed */
+        { 4, 100, 2, 2, 3, 0 }, /* another ore */
+        { 4, 100, 1, 2, 0, 0 }, /* only one extra */
+        { 6, 100, 1, 2, 3, 0 }, /* equipment, not a material */
+    };
+    static pk_game g;
+    Uint8 block[0x40];
+    char path[PK_PATH_MAX];
+    int n, i;
+
+    SDL_snprintf(path, sizeof(path), "%s/itemdata.dat", dir);
+    for (n = 0; n < (int)SDL_arraysize(k_case); n++) {
+        pk_object *root;
+        /* the recipe block: one entry, any extras */
+        SDL_zeroa(block);
+        block[0] = 1;
+        block[16 + 4] = (Uint8)k_case[n].kind;
+        block[16 + 6] = (Uint8)k_case[n].rate;
+        CHECK(SDL_SaveFile(path, block, sizeof(block)));
+        pk_game_init(&g);
+        pk_world_reset(&g);
+        for (i = 0; i < 4; i++) {
+            g.world.items[i][0] = i;
+        }
+        g.world.items[0][1] = 10;
+        g.world.items[1][1] = k_case[n].ore;
+        g.world.items[2][1] = 2;
+        g.world.items[3][1] = 3;
+        g.world.item_count = 4;
+        g.loot = 1000000;
+        root = pk_object_spawn(&g, pk_combine_update, 0xc2, 0xc, 0, 0, 0, 0);
+        CHECK(root != NULL);
+        if (!root) {
+            pk_game_shutdown(&g);
+            continue;
+        }
+        g.curtain = PK_CURTAIN_HELD;
+        root->counter = 3;
+        upgrade_test_tick(&g);
+        g.curtain = PK_CURTAIN_NONE;
+        combine_test_pick(&g, root, 0);
+        combine_test_pick(&g, root, 1);
+        combine_test_pick(&g, root, k_case[n].extra_a);
+        if (k_case[n].extra_b) {
+            combine_test_pick(&g, root, k_case[n].extra_b);
+        } else {
+            g.key_code = PK_SC_DOWN;
+            upgrade_test_tick(&g);
+        }
+        g.key_code = PK_SC_5;
+        upgrade_test_tick(&g);
+        CHECK(root->update == pk_combine_confirm_update);
+        for (i = 0; i < 8; i++) {
+            upgrade_test_tick(&g);
+        }
+        CHECK(g.world.b5bc[0] == 0);
+        g.key_code = PK_SC_5;
+        upgrade_test_tick(&g);
+        CHECK(g.world.items[0][0] != 0); /* the mold is used up */
+        CHECK(g.world.b5bc[0] == (k_case[n].known ? 2 : 0));
+        for (i = 1; i < 16; i++) {
+            CHECK(g.world.b5bc[i] == 0);
+        }
+        pk_game_shutdown(&g);
+    }
+}
+
+/* The dictionary's scroll arrows: shown while there is more above or
+ * below, and usable by touch without closing the screen. */
+static void test_dictionary_arrows(void)
+{
+    static pk_game g;
+    pk_object *root, *up, *down;
+    int i;
+    pk_game_init(&g);
+    root = pk_object_spawn(&g, pk_rankup_update, 0xc2, 0xd, 0, 0, 0, 0);
+    CHECK(root != NULL);
+    if (!root) {
+        pk_game_shutdown(&g);
+        return;
+    }
+    g.curtain = PK_CURTAIN_NONE;
+    upgrade_test_tick(&g);
+    g.tap = 1; /* the Dictionary button */
+    g.tap_x = 0x50;
+    g.tap_y = 0x7c;
+    upgrade_test_tick(&g);
+    upgrade_test_tick(&g);
+    CHECK(root->state == 0x30);
+    up = pk_object_find(&g, 0, 0x30, 0);
+    down = pk_object_find(&g, 0, 0x30, 1);
+    CHECK(up != NULL && down != NULL);
+    if (up && down) {
+        CHECK(up->x == 0x58 && up->y == 0x19 && up->frame == 0x31 && !(up->flags & PK_OBJ_SPRITE));
+        CHECK(down->x == 0x58 && down->y == 0x87 && down->frame == 0x32 && (down->flags & PK_OBJ_SPRITE));
+        g.tap = 1; /* down arrow */
+        g.tap_x = 0x58;
+        g.tap_y = 0x8a;
+        upgrade_test_tick(&g);
+        upgrade_test_tick(&g);
+        CHECK(root->state == 0x30);
+        CHECK((up->flags & PK_OBJ_SPRITE) && (down->flags & PK_OBJ_SPRITE));
+        g.tap = 1; /* up arrow */
+        g.tap_x = 0x58;
+        g.tap_y = 0x16;
+        upgrade_test_tick(&g);
+        upgrade_test_tick(&g);
+        CHECK(!(up->flags & PK_OBJ_SPRITE));
+        for (i = 0; i < 14; i++) { /* to the last page */
+            g.key_code = PK_SC_RIGHT;
+            upgrade_test_tick(&g);
+        }
+        upgrade_test_tick(&g);
+        CHECK((up->flags & PK_OBJ_SPRITE) && !(down->flags & PK_OBJ_SPRITE));
+    }
+    g.key_code = PK_SC_BACK;
+    upgrade_test_tick(&g);
+    upgrade_test_tick(&g);
+    CHECK(root->state == 0xd && pk_object_find(&g, 0, 0x30, 0) == NULL);
+    /* leave the list at its top for the next test */
+    g.tap = 1;
+    g.tap_x = 0x50;
+    g.tap_y = 0x7c;
+    upgrade_test_tick(&g);
+    CHECK(root->state == 0x30);
+    pk_game_shutdown(&g);
+}
+
 static void test_rank_dictionary_languages(const char *dir)
 {
     static const char *const names[] = { "english", "french", "german", "italian", "spanish" };
@@ -408,12 +558,13 @@ static void test_rank_dictionary_languages(const char *dir)
         pk_drawq_reset(&g.drawq);
         pk_rankup_update(&root, &g);
         CHECK(g.drawq.text_count == 5);
+        /* the marked entry also lists its recipe: four labels and names, shadowed */
         g.world.b5bc[0] = 1;
         for (i = 0; i < (int)SDL_arraysize(names); i++) {
             pk_fs_set_language((pk_language)i);
             pk_drawq_reset(&g.drawq);
             pk_rankup_update(&root, &g);
-            CHECK(g.drawq.text_count == 6);
+            CHECK(g.drawq.text_count == 6 + 4 * 4);
             CHECK(g.drawq.text[1].text[0] == 'A' + i && g.drawq.text[1].text[1] == 0);
         }
         SDL_snprintf(path, sizeof(path), "%s/german/itemdata.dat", dir);
@@ -421,7 +572,7 @@ static void test_rank_dictionary_languages(const char *dir)
         pk_fs_set_language(PK_LANG_GERMAN);
         pk_drawq_reset(&g.drawq);
         pk_rankup_update(&root, &g);
-        CHECK(g.drawq.text_count == 6 && g.drawq.text[1].text[0] == 'R');
+        CHECK(g.drawq.text_count == 6 + 4 * 4 && g.drawq.text[1].text[0] == 'R');
         pk_game_shutdown(&g);
     }
     pk_fs_set_language(PK_LANG_ENGLISH);
@@ -530,6 +681,9 @@ static void test_floor_continuation(void)
         put32(app + 0x64, (Uint32)header_size);
         put32(app + header_size + 0xac7dc, 3);
         put32(app + header_size + 0xabecc + 6 * 4, 1);
+        put32(app + header_size + 0x9dd4c + 16, 1); /* emblem recipe 1: ore, jewel, other */
+        put32(app + header_size + 0x9dd4c + 20, 2);
+        put32(app + header_size + 0x9dd4c + 24, 3);
         SDL_snprintf(path, sizeof(path), "%s/6rah.app", dir);
         ok = SDL_SaveFile(path, app, header_size + code_size) && ok;
         SDL_free(app);
@@ -596,6 +750,8 @@ static void test_floor_continuation(void)
     ok = pk_app_load() && ok;
     CHECK(ok);
     if (ok) {
+        test_combine_dictionary(dir);
+        test_dictionary_arrows();
         test_rank_dictionary_languages(dir);
         /* Yes, No in modes 2/3, final floor, loss, touch, full queue,
          * ordinary battle and Back on the choice. */

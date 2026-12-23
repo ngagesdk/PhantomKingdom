@@ -937,10 +937,18 @@ the empty labels 0x7f / 0x80 / 0x97 in 0x666666, help 0xf6 / 0xf5 / 0xf7 /
 (8,0x23) and emblem (8,0x41), buttons 0x2c and 0x146 (Dictionary) at
 0x32,0x5f / 0x32,0x73, the unit's face (image 0x19, frames 0x1009d41c,
 template word 14 * 2) and class name or 0x62, the emblem (0x3a) or 0x81,
-help 0xfd..0xff / 0x147. Dictionary (0x10056738): 70 rank-ups (table
-0x1009dd4c: emblem, unit type, result, name index into the seventh name
-block of itemdata.dat), known ones flagged in game+0x5bc by
-FUN_1005826c after a rank up; five rows, left / right page by five.
+help 0xfd..0xff / 0x147. Dictionary (0x10056738): 70 emblem recipes (table
+0x1009dd4c: ore, jewel, other material, name index into the seventh name
+block of itemdata.dat), known ones flagged in game+0x5bc by FUN_1005826c,
+which only the Combine function FUN_10063570 calls, when it succeeds and
+makes a material; five rows, left / right page by five. Scroll arrows
+(frames 0x31 / 0x32, flags 0x4c0) at 0x58,0x19 while the top entry is not
+0 and at 0x58,0x87 while it is at most 0x40. The marked known recipe's mold (always id 10), ore, jewel and other material are listed at
+y 0xa6 + 0xd * i (0x10058098; labels 0x7f, 0x80, 0x7d, 0x7e right aligned
+at x 0x33, names at 0x37, white with a black shadow). Quirks of the
+original table, kept: entries 41, 42 and 49..51 (Shogun, Champion) ask for
+material 54 while the recipes use 58, so they never become known; entry 65
+(a Rapier recipe) is named Immortal.
 
 ## Lab Upgrade screen (0x10045dc8)
 

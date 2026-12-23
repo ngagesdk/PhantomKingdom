@@ -97,6 +97,30 @@ static void recipe_lookup(pk_game *g)
     SDL_free(d);
 }
 
+/* FUN_1005826c: the emblem dictionary (table 0x1009dd4c, 70 x {ore,
+ * jewel, other material, emblem name}). FUN_10063570 calls it when a
+ * combination succeeds and makes a material (kind 0..4): the recipe
+ * whose ore and two extras (in either order) are in the slots becomes
+ * known (game+0x5bc). */
+static void dict_record(pk_game *g)
+{
+    int k, ore, a, b;
+    if (s_comb.kind >= PK_KIND_EQUIP || s_comb.slot[1] == 0xff || s_comb.slot[2] == 0xff || s_comb.slot[3] == 0xff) {
+        return;
+    }
+    ore = g->world.items[s_comb.slot[1]][1];
+    a = g->world.items[s_comb.slot[2]][1];
+    b = g->world.items[s_comb.slot[3]][1];
+    for (k = 0; k < 70; k++) {
+        Uint32 t = 0x1009dd4cu + (Uint32)k * 16u;
+        int jewel = (int)pk_app_i32(t + 4u), other = (int)pk_app_i32(t + 8u);
+        if ((int)pk_app_i32(t) == ore && (a == jewel || b == jewel) && (a == other || b == other)) {
+            g->world.b5bc[k >> 3] |= (Uint8)(1 << (k & 7));
+            break;
+        }
+    }
+}
+
 static int combine_cost(void)
 {
     if (s_comb.kind == 0xff) {
@@ -177,7 +201,6 @@ static void comb_attrs(pk_game *g, int *a0, int *a1, int *a2)
  * (mestext 0xe gold, 0x22 + " %d loot", 4 / 0x12e + " %d / %d"; no room:
  * 300 / 0x12d). A success sets the word to the result and shows help 0x1a,
  * a failure help 0x17. */
-void pk_combine_confirm_update(pk_object *o, pk_game *g);
 static int s_cc_choice, s_cc_full;
 
 static void cc_obj(pk_object *o, pk_game *g)
@@ -364,6 +387,7 @@ void pk_combine_confirm_update(pk_object *o, pk_game *g)
                 comb_attrs(g, &a0, &a1, &a2);
                 pk_audio_play_sfx(3);
                 pk_loot_sub(g, combine_cost());
+                dict_record(g); /* reads the materials, before they are used up */
                 for (i = 0; i < 4; i++) {
                     if (s_comb.slot[i] != 0xff) {
                         pk_item_remove(g, s_comb.slot[i]);
@@ -805,24 +829,26 @@ static void rank_draw(pk_game *g)
 }
 
 /* ------------------------------------------------------------------ */
-/* the Rank Up dictionary (0x10056738): the 70 rank-ups of the table
- * 0x1009dd4c, five rows (plates at 8, 0x1e + 0x14 * row), each named
- * (FUN_100627d8 kind 6: itemdata.dat at 0x100abeb0[6], 0x40 bytes a
- * record) once game+0x5bc knows it; up / down move, left / right page by
- * five, 5 or back return */
+/* the emblem dictionary (0x10056738): the 70 emblem recipes of the table
+ * 0x1009dd4c (see dict_record), five rows (plates at 8, 0x1e + 0x14 *
+ * row), each named once game+0x5bc knows it; the marked one's mold, ore,
+ * jewel and other material are listed below (0x10058098); up / down
+ * move, left / right page by five, 5 or back return */
 static struct
 {
     int top, cur;
 } s_dict;
 
-static void dict_name(int k, Uint16 *out, int cap)
+/* FUN_100627d8, modes 2..6: a name of itemdata.dat, 0x40 bytes a record
+ * (2 molds, 3 ores, 4 jewels, 5 others, 6 emblems) */
+static void dict_name(int mode, int idx, Uint16 *out, int cap)
 {
     size_t n = 0;
     Uint8 *d = (Uint8 *)pk_fs_load_localized("itemdata.dat", &n);
-    int idx = (int)pk_app_i32(0x1009dd4cu + (Uint32)k * 16u + 12u), i = 0;
-    size_t off = (size_t)pk_app_i32(0x100abeb0u + 6u * 4u) + (size_t)idx * 0x40u;
+    int i = 0;
+    size_t off = (size_t)pk_app_i32(0x100abeb0u + (Uint32)mode * 4u) + (size_t)idx * 0x40u;
     out[0] = 0;
-    if (d && idx >= 0 && idx < (int)pk_app_i32(0x100abeccu + 6u * 4u) && off + 0x40 <= n) {
+    if (d && idx >= 0 && idx < (int)pk_app_i32(0x100abeccu + (Uint32)mode * 4u) && off + 0x40 <= n) {
         for (i = 0; i < 0x20 && i < cap - 1; i++) {
             Uint16 c = (Uint16)(d[off + (size_t)i * 2] | (d[off + (size_t)i * 2 + 1] << 8));
             if (c == 0x1b || c == 0) {
@@ -849,6 +875,43 @@ static void dict_row_update(pk_object *o, pk_game *g)
     o->frame = s_dict.cur == o->arg1 ? 0x11 : 0x10;
 }
 
+/* the scroll arrows (state 0x30): frames 0x31 / 0x32, shown while there
+ * are entries above / below the five rows */
+static void dict_arrow_update(pk_object *o, pk_game *g)
+{
+    pk_object *root = pk_ui_root(g);
+    if (!root || root->update != pk_rankup_update || root->state != 0x30) {
+        pk_object_kill(o);
+        return;
+    }
+    pk_ui_setup_sprite(g, o, 0x17, 0x1009c18cu, 0x4c0);
+    o->frame = o->arg1 + 0x31;
+    if (o->arg1 == 0 ? s_dict.top != 0 : s_dict.top <= 0x40) {
+        o->flags |= PK_OBJ_SPRITE;
+    }
+}
+
+/* 0x10058098: the materials of the marked recipe, once it is known */
+static void dict_recipe_draw(pk_game *g)
+{
+    static const int k_label[4] = { 0x7f, 0x80, 0x7d, 0x7e }; /* mold, ore, jewel, other */
+    int i, k = s_dict.top + s_dict.cur;
+    if (k < 0 || k >= 70 || !(g->world.b5bc[k >> 3] & (1 << (k & 7)))) {
+        return;
+    }
+    for (i = 0; i < 4; i++) {
+        /* the mold is always the Rank Up one (id 10) */
+        int id = i == 0 ? 10 : (int)pk_app_i32(0x1009dd4cu + (Uint32)k * 16u + (Uint32)(i - 1) * 4u);
+        int y = 0xa6 + 0xd * i;
+        Uint16 nm[33];
+        dict_name(2 + i, id, nm, 33);
+        pk_game_mestext(g, k_label[i], 0x33 + 1, y + 1, 0, PK_ALIGN_RIGHT, 1, PK_FONT_LEGEND);
+        pk_game_mestext(g, k_label[i], 0x33, y, 0xFFFFFFu, PK_ALIGN_RIGHT, 1, PK_FONT_LEGEND);
+        pk_drawq_text(&g->drawq, nm, 0x37 + 1, y + 1, 0, PK_ALIGN_LEFT, 1, PK_FONT_LEGEND);
+        pk_drawq_text(&g->drawq, nm, 0x37, y, 0xFFFFFFu, PK_ALIGN_LEFT, 1, PK_FONT_LEGEND);
+    }
+}
+
 static void dict_draw(pk_game *g)
 {
     int i;
@@ -859,10 +922,11 @@ static void dict_draw(pk_game *g)
         pk_drawq_text_utf8(&g->drawq, num, 8 + 0x14, 0x1e + 0x14 * i + 0xe, 0x666666u, PK_ALIGN_RIGHT, 1, PK_FONT_DENSE);
         if (g->world.b5bc[k >> 3] & (1 << (k & 7))) {
             Uint16 nm[33];
-            dict_name(k, nm, 33);
+            dict_name(6, (int)pk_app_i32(0x1009dd4cu + (Uint32)k * 16u + 12u), nm, 33);
             pk_drawq_text(&g->drawq, nm, 8 + 0x1c, 0x1e + 0x14 * i + 0xf, 0, PK_ALIGN_LEFT, 1, PK_FONT_DENSE);
         }
     }
+    dict_recipe_draw(g);
 }
 
 static void do_rankup(pk_game *g)
@@ -876,21 +940,6 @@ static void do_rankup(pk_game *g)
     pk_unit_template(s_rank.result, 9);
     SDL_memcpy(s_rank_name, pk_r.unit[9].name, sizeof(s_rank_name));
     pk_loot_sub(g, cost);
-    { /* FUN_1005826c: the dictionary entry (table 0x1009dd4c, 70 x
-       * {emblem, unit type, result, name}) becomes known (game+0x5bc) */
-        int k, best = -1, em = g->world.items[s_rank.emblem][1], ut = g->world.units[s_rank.unit][0];
-        for (k = 0; k < 70; k++) {
-            Uint32 a = 0x1009dd4cu + (Uint32)k * 16u;
-            int m = ((int)pk_app_i32(a) == em) + ((int)pk_app_i32(a + 4) == ut) + ((int)pk_app_i32(a + 8) == s_rank.result);
-            if (m == 3) {
-                best = k;
-                break;
-            }
-        }
-        if (best >= 0) {
-            g->world.b5bc[best >> 3] |= (Uint8)(1 << (best & 7));
-        }
-    }
     pk_unit_set_type(g, s_rank.unit, s_rank.result);
     pk_item_remove(g, s_rank.emblem);
     pk_items_sort(g);
@@ -973,6 +1022,8 @@ void pk_rankup_update(pk_object *o, pk_game *g)
                 for (k = 0; k < 5; k++) {
                     pk_object_spawn(g, dict_row_update, 0, 0x10, 0x40, k, 8, 0x1e + 0x14 * k);
                 }
+                pk_object_spawn(g, dict_arrow_update, 0, 0x30, 0x30, 0, 0x58, 0x19);
+                pk_object_spawn(g, dict_arrow_update, 0, 0x30, 0x30, 1, 0x58, 0x87);
             } else if (s_rank.result != 0xff) {
                 o->work[7] = 0;
                 g->dlg_type = 0xc;
@@ -989,8 +1040,17 @@ void pk_rankup_update(pk_object *o, pk_game *g)
         break;
     case 0x30: /* the dictionary */
         dict_draw(g);
-        { /* touch: a row is marked, scrolling moves the list, a tap below it closes it */
+        { /* touch: a row is marked, the arrows and scrolling move the list, a tap below it closes it */
             int k;
+            if (pk_tap(g, 0x40, 0x10, 0x30, 0xe)) {
+                if (s_dict.top > 0) {
+                    s_dict.top--;
+                    pk_audio_play_sfx(2);
+                }
+            } else if (s_dict.top <= 0x40 && pk_tap(g, 0x40, 0x84, 0x30, 0x12)) {
+                s_dict.top++;
+                pk_audio_play_sfx(2);
+            }
             for (k = 0; k < 5; k++) {
                 if (pk_tap(g, 8, 0x1e + 0x14 * k, 0xa0, 0x14)) {
                     s_dict.cur = k;
