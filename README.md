@@ -96,7 +96,7 @@ For online play and running your own server, see
 
 ## License
 
-Copyright 2026 Michael Fitzmayer. Released under the MIT license, see
+Copyright 2026-2027 Michael Fitzmayer. Released under the MIT license, see
 [LICENSE](LICENSE).
 
 The repository must never contain game files or anything extracted from
